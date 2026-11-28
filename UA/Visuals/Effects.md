@@ -44,17 +44,17 @@
 ### `IEffect`
 Основний контракт для всіх ефектів фішок (наслідує `ISubEffectOwner`):
 - **`GetId()`**: Повертає унікальний ID ефекту (з `EffectConsts`).
-- **`Init(Chip chip, int effectId)`**: Ініціалізація з посиланням на чіп та ідентифікатором ефекту.
-- **`Activate(Chip chip) → bool`**: Активація ефекту. Повертає `false`, якщо `effectId` міститься в `chip.BlockingState.HideEffectIds` (ефект приховано іншим блокуючим ефектом). При успішній активації викликає `chip.BlockingState.ApplyBlock(BlockingSettings)`.
-- **`Deactivate(Chip chip, bool force)`**: Деактивація ефекту. При `force = true` форсує негайну зміну стану (корисно для миттєвого очищення).
+- **`Init(IChip chip, int effectId)`**: Ініціалізація з посиланням на чіп та ідентифікатором ефекту.
+- **`Activate(IChip chip) → bool`**: Активація ефекту. Повертає `false`, якщо `effectId` міститься в `chip.BlockingState.HideEffectIds` (ефект приховано іншим блокуючим ефектом). При успішній активації викликає `chip.BlockingState.ApplyBlock(BlockingSettings)`.
+- **`Deactivate(IChip chip, bool force)`**: Деактивація ефекту. При `force = true` форсує негайну зміну стану (корисно для миттєвого очищення).
 - **`SendTrigger(string triggerName, bool allowRepeat)`**: Відправка довільного тригеру в Animator.
 - **`OnChangedCell` / `OnInteractionOverCellChanged` / `OnInteractionUnderCellChanged`**: Обробка зміни клітин (`ICell`).
-- **`OnMovingStateChanged(Chip chip, bool isMoving)`**: Обробка зміни стану руху (початок перетягування або системне переміщення).
-- **`OnChipAnimationTrigger(string triggerName)`**: Викликається при надсиланні анімаційного тригеру власнику-чіпу (`Chip.SendTrigger`). Дозволяє ефектам реагувати на зміну анімаційного стану чіпа.
-- **`TryDestroyEffect(Chip, EffectDestroyingSettings, EffectDestroyingRuntimeData) → bool`**: Перевіряє, чи досяг ефект порогу руйнування.
+- **`OnMovingStateChanged(IChip chip, bool isMoving)`**: Обробка зміни стану руху (початок перетягування або системне переміщення).
+- **`OnChipAnimationTrigger(string triggerName)`**: Викликається при надсиланні анімаційного тригеру власнику-чіпу (`IChip.SendTrigger`). Дозволяє ефектам реагувати на зміну анімаційного стану чіпа.
+- **`TryDestroyEffect(IChip, EffectDestroyingSettings, EffectDestroyingRuntimeData) → bool`**: Перевіряє, чи досяг ефект порогу руйнування.
 - **`BlockingSettings`** (`EffectBlockingSettings`): Конфігурація блокувань чіпа при активації ефекту. Детальніше: [Chip Effect Blockers](../Features/ChipEffectBlockers.md#blocking-system).
 - **`DestroyingSettings`** (`EffectDestroyingSettings`): Конфігурація руйнування ефекту при сусідніх злиттях. Детальніше: [Effect Destroying System](../Features/ChipEffectBlockers.md#effect-destroying-system).
-- **Методи саб-ефектів (успадковані від `ISubEffectOwner`)**: `Owners`, `SubEffects`, `ActivateByOwner(Chip, ISubEffectOwner)`, `DeactivateByOwner(Chip, ISubEffectOwner, bool)`.
+- **Методи саб-ефектів (успадковані від `ISubEffectOwner`)**: `Owners`, `SubEffects`, `ActivateByOwner(IChip, ISubEffectOwner)`, `DeactivateByOwner(IChip, ISubEffectOwner, bool)`.
 
 ### `ISubEffectOwner` and `ISubEffect`
 Контракт для керування саб-ефектами та батьківськими залежностями:
@@ -62,8 +62,8 @@
 - **`ISubEffectOwner`**: Інтерфейс компонента, що володіє або керується саб-ефектами. Реалізується `IEffect` (і базовим класом `Effect`) та `ILockedAreaEffect` (і класом `LockedAreaEffect`):
   - **`SubEffects`** (`ISubEffect[]`): Масив сконфігурованих саб-ефектів.
   - **`Owners`** (`HashSet<ISubEffectOwner>`): Множина активних власників, що наразі утримують цей ефект в активному стані.
-  - **`ActivateByOwner(Chip chip, ISubEffectOwner owner) → bool`**: Активація ефекту із зазначенням батьківського контексту. Додає `owner` до `Owners` і активує ефект, якщо він ще не був активним.
-  - **`DeactivateByOwner(Chip chip, ISubEffectOwner owner, bool force = false)`**: Деактивація ефекту із зазначенням батьківського контексту. Видаляє `owner` з `Owners` і виконує деактивацію лише тоді, коли `Owners.Count == 0`.
+  - **`ActivateByOwner(IChip chip, ISubEffectOwner owner) → bool`**: Активація ефекту із зазначенням батьківського контексту. Додає `owner` до `Owners` і активує ефект, якщо він ще не був активним.
+  - **`DeactivateByOwner(IChip chip, ISubEffectOwner owner, bool force = false)`**: Деактивація ефекту із зазначенням батьківського контексту. Видаляє `owner` з `Owners` і виконує деактивацію лише тоді, коли `Owners.Count == 0`.
 
 Докладніше про систему блокувань (Blocking Settings, Combined Blocking State) див. у документі **[Chip Effect Blockers](../Features/ChipEffectBlockers.md)**.
 
@@ -72,21 +72,21 @@
 ### `Effect.cs`
 Базовий клас для всіх ефектів. Реалізує `IEffect` та надає віртуальні методи для керування життєвим циклом ефекту:
 - **`sortingSpriteRenderers`** (`List<SpriteRenderer>`): Список рендерерів ефекту, порядок сортування яких має синхронізуватися з сортуванням чіпа через `IChipSortingLayer`.
-- **`Init(Chip chip, int effectId)`**: Ініціалізує ефект, зберігає `effectId`, налаштовує позицію залежно від розміру чіпа, застосовує `AutoSizeType`, реєструє всі `sortingSpriteRenderers` у `chip.SortingLayer.AddSortingLayer()`, деактивує за замовчуванням.
+- **`Init(IChip chip, int effectId)`**: Ініціалізує ефект, зберігає `effectId`, налаштовує позицію залежно від розміру чіпа, застосовує `AutoSizeType`, реєструє всі `sortingSpriteRenderers` у `chip.SortingLayer.AddSortingLayer()`, деактивує за замовчуванням.
 - **`OnDestroy()`**: Гарантовано зупиняє delay-корутини саб-ефектів та видаляє всі `sortingSpriteRenderers` з `chip.SortingLayer.RemoveSortingLayer()`.
-- **`Activate(Chip chip) → bool`**: Вмикає ефект. Якщо `deactivateOnMove = true` і фішка наразі рухається (`chip.IsMoving`), активація відкладається до завершення руху (`restoreStateAfterMove = true`, `IsActive = false`) і повертається `false`. Якщо `effectId` є в `HideEffectIds`, викликає `Deactivate` та повертає `false`. При успішній активації сповіщає `Chip?.SortingLayer?.SetEffectActive(effectId, true)` та викликає `chip.BlockingState.ApplyBlock(BlockingSettings)`.
-- **`ActivateByOwner(Chip chip, ISubEffectOwner owner) → bool`**: Реєструє `owner` у списку `owners` (`Owners`) і викликає `Activate(chip)`, якщо ефект ще не активний.
-- **`Deactivate(Chip chip, bool force = false)`**: Вимикає ефект. Сповіщає `Chip?.SortingLayer?.SetEffectActive(effectId, false)`. При `force = true` — негайна зміна стану через `animator.Play("Deactivate", -1, 1f)` та `animator.Update(0f)`.
-- **`DeactivateByOwner(Chip chip, ISubEffectOwner owner, bool force = false)`**: Видаляє `owner` з `owners`. Якщо `owners.Count == 0` (всі батьківські ефекти деактивувалися), викликає `Deactivate(chip, force)`.
+- **`Activate(IChip chip) → bool`**: Вмикає ефект. Якщо `deactivateOnMove = true` і фішка наразі рухається (`chip.IsMoving`), активація відкладається до завершення руху (`restoreStateAfterMove = true`, `IsActive = false`) і повертається `false`. Якщо `effectId` є в `HideEffectIds`, викликає `Deactivate` та повертає `false`. При успішній активації сповіщає `Chip?.SortingLayer?.SetEffectActive(effectId, true)` та викликає `chip.BlockingState.ApplyBlock(BlockingSettings)`.
+- **`ActivateByOwner(IChip chip, ISubEffectOwner owner) → bool`**: Реєструє `owner` у списку `owners` (`Owners`) і викликає `Activate(chip)`, якщо ефект ще не активний.
+- **`Deactivate(IChip chip, bool force = false)`**: Вимикає ефект. Сповіщає `Chip?.SortingLayer?.SetEffectActive(effectId, false)`. При `force = true` — негайна зміна стану через `animator.Play("Deactivate", -1, 1f)` та `animator.Update(0f)`.
+- **`DeactivateByOwner(IChip chip, ISubEffectOwner owner, bool force = false)`**: Видаляє `owner` з `owners`. Якщо `owners.Count == 0` (всі батьківські ефекти деактивувалися), викликає `Deactivate(chip, force)`.
 - **`Owners`**: Публічна властивість для доступу до активних батьківських ефектів (`HashSet<ISubEffectOwner>`).
 - **`GetId()`**: Повертає збережений `effectId`.
 - **`OnChangedCell(ICell sourceCell, ICell targetCell)`**: Викликається при переміщенні фішки. Якщо `parentType` встановлено в `ParentCell`, ефект переприв'язується до нової клітинки.
 - **`OnInteractionOverCellChanged` / `OnInteractionUnderCellChanged`**: Обробка зміни клітин (`ICell`) під час Drag-and-Drop.
-- **`OnMovingStateChanged(Chip chip, bool isMoving)`**: Керує відображенням ефекту при зміні стану руху:
+- **`OnMovingStateChanged(IChip chip, bool isMoving)`**: Керує відображенням ефекту при зміні стану руху:
   - При `isMoving == true`: якщо увімкнено `deactivateOnMove`, деактивує ефект (`Deactivate(chip)`) та позначає його для відновлення (`restoreStateAfterMove = true`) ТІЛЬКИ якщо ефект був активний (`IsActive == true`); якщо ефект був неактивний, скидає `restoreStateAfterMove = false`.
   - При `isMoving == false`: якщо `restoreStateAfterMove == true`, скидає прапорець `restoreStateAfterMove = false` та повторно активує ефект (`Activate(chip)`).
 - **`OnChipAnimationTrigger(string triggerName)`**: Віртуальний метод для реакції на анімаційні тригери власника-чіпа. За замовчуванням порожній.
-- **`TryDestroyEffect(Chip, EffectDestroyingSettings, EffectDestroyingRuntimeData) → bool`**: Якщо `NeighboringMergeCount` не перевищує кількість станів у `AdditionalStates`, відправляє тригер відповідного додаткового стану; коли всі додаткові стани вичерпано (або масив порожній) — деактивує ефект і повертає `true`.
+- **`TryDestroyEffect(IChip, EffectDestroyingSettings, EffectDestroyingRuntimeData) → bool`**: Якщо `NeighboringMergeCount` не перевищує кількість станів у `AdditionalStates`, відправляє тригер відповідного додаткового стану; коли всі додаткові стани вичерпано (або масив порожній) — деактивує ефект і повертає `true`.
 
 **EffectParentType** (enum):
 - `ParentChip`: Ефект прикріплений до трансформу фішки.
@@ -321,7 +321,7 @@
 - **Особливості**:
   - Активація керується через `MergeHintDragFeedback`, який підписується на lifecycle перетягування через `IDragFeedback`.
   - Для уникнення просідання FPS при великій кількості об'єктів на полі, активація ефектів розподіляється по кадрах (порціями через корутіну).
-  - Збір сумісних цілей поєднує виклик `Chip.CollectHintTargets(chipCollections, hintTargetChips)` (для модулів на кшталт `Merge2Module`, що читають `MergeableChipsByData`) та пошук контейнерів через `chipCollections.GetCollection(chip.Data, ChipCollectionType.Fillable)` (з дедуплікацією через `HashSet<Chip>`).
+  - Збір сумісних цілей поєднує виклик `IChip.CollectHintTargets(chipCollections, hintTargetChips)` (для модулів на кшталт `Merge2Module`, що читають `MergeableChipsByData`) та пошук контейнерів через `chipCollections.GetCollection(chip.Data, ChipCollectionType.Fillable)` (з дедуплікацією через `HashSet<IChip>`).
   - При завершенні перетягування (Drag End) всі активовані ефекти `MergeHint` деактивовуються.
 
 ### 11. Tap Hint

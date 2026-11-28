@@ -60,14 +60,14 @@ IDragFeedback[] feedbacks = GetComponents<IDragFeedback>();
 Кожен модуль фішки може за потреби реалізувати методи взаємодії інтерфейсу `IChipModule` (усі мають реалізації за замовчуванням у базовому інтерфейсі):
 - `bool CanInteract(ICell sourceCell, ICell targetCell)` — валідує можливість взаємодії без зміни стану поля; за замовчуванням повертає `false`.
 - `bool OnInteract(ICell sourceCell, ICell targetCell, out DragInteractionResult result)` — виконує взаємодію та класифікує результат через `DragInteractionResult`; за замовчуванням повертає `false` із `DragInteractionResult.None`.
-- `void CollectHintTargets(IChipCollections collections, ICollection<Chip> targets)` — додає цільові фішки поля, які повинні підсвічуватися через `MergeHint` на старті перетягування.
+- `void CollectHintTargets(IChipCollections collections, ICollection<IChip> targets)` — додає цільові фішки поля, які повинні підсвічуватися через `MergeHint` на старті перетягування.
 
 ## `IDragFeedback` Interface
 
 Кожен компонент візуального фідбеку реалізує три методи життєвого циклу:
-- `OnDragStartFeedback(Chip chip)`: Початок перетягування.
-- `OnDragFeedback(Chip chip, ICell prevCell, ICell newCell)`: Зміна клітинки-якоря під час перетягування.
-- `OnDragEndFeedback(Chip chip, DragInteractionResult interaction)`: Завершення перетягування з переданим підсумком `interaction` (`None`, `Partial` або `Full`).
+- `OnDragStartFeedback(IChip chip)`: Початок перетягування.
+- `OnDragFeedback(IChip chip, ICell prevCell, ICell newCell)`: Зміна клітинки-якоря під час перетягування.
+- `OnDragEndFeedback(IChip chip, DragInteractionResult interaction)`: Завершення перетягування з переданим підсумком `interaction` (`None`, `Partial` або `Full`).
 
 ## Implementations
 - **[Merge2Module](../Chips/Merge2Module.md)** — Модуль злиття двох сумісних фішок із делегуванням планування і спавну в `IChipEvolutionService`.

@@ -84,7 +84,7 @@
 
 Детальніше: [Visual Effects § 6](../Visuals/Effects.md#6-power-booster-connector-highlight) і [Visual Effects § 7](../Visuals/Effects.md#7-power-booster-join-links).
 
-1. **Init**: `ChipFactory` створює чіп → `Chip.Init(ChipData)` → опитує та викликає `PowerBoosterModule.Init()` → додає ефекти з ключами `EffectConsts.PBoosterConnectorCells` та `EffectConsts.PBoosterJoin` до словника ефектів чіпа `effects`.
+1. **Init**: `IChipFactory` (`ChipFactory`) створює чіп → `IChip.Init(ChipData, ChipRuntimeData)` → опитує та викликає `PowerBoosterModule.Init()` → додає ефекти з ключами `EffectConsts.PBoosterConnectorCells` та `EffectConsts.PBoosterJoin` до словника ефектів чіпа `effects`.
 2. **Placement**: `FieldGrid.SetChipInCell` → `CellSubscriber.OnChipChangedCell` → `SubscribeToNeighbors` (обчислення bounding box + neighbors).
 3. **Observation**: `CellObserverManager` нотифікує `PowerBoosterCellSubscriber.OnObservedCellChipChanged` → idempotent Apply/Remove бустерів через `PowerBoosterModule` + `GetEffect<IEffectPowerBoosterJoin>(...)?OnJoin/OnLeave`.
 4. **Move**: `SetMoving(true)` на чіпі → обидва booster-ефекти деактивуються через `GetEffect(EffectConsts.PBoosterConnectorCells)?.Deactivate(...)` та `GetEffect(EffectConsts.PBoosterJoin)?.Deactivate(...)` → після drop: `OnChipChangedCell` → re-subscribe → новий набір цілей і join-лінків.

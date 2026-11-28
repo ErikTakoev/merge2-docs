@@ -11,6 +11,7 @@
 - [ChargingEffect](#chargingeffect)
 - [ChargingEffectRef](#chargingeffectref)
 - [Chip](#chip)
+- [ChipAnimatorTrigger](#chipanimatortrigger)
 - [ChipChangedEvent](#chipchangedevent)
 - [ChipCollections](#chipcollections)
 - [ChipCollectionType](#chipcollectiontype)
@@ -75,11 +76,13 @@
 - [ICell](#icell)
 - [ICellSubscriber](#icellsubscriber)
 - [IChargingEffect](#ichargingeffect)
+- [IChip](#ichip)
 - [IChipChangeNotifier](#ichipchangenotifier)
 - [IChipCollectionHandler](#ichipcollectionhandler)
 - [IChipCollections](#ichipcollections)
 - [IChipEvolutionProvider](#ichipevolutionprovider)
 - [IChipEvolutionService](#ichipevolutionservice)
+- [IChipFactory](#ichipfactory)
 - [IChipFinder](#ichipfinder)
 - [IChipFlyAnimation](#ichipflyanimation)
 - [IChipLiftController](#ichipliftcontroller)
@@ -144,7 +147,7 @@
 
 ## BlockedCell
 #### Fields
-- `++ Chip: Chip`
+- `++ Chip: IChip`
 - `++ IsBlocked: bool`
 - `++ MainCell: ICell`
 - `+- CellPosition: Vector2Int`
@@ -178,7 +181,7 @@
 > - used to manage chip placement and interaction.
 > - **Notes**: Acts as a container for a chip and handles chip movement/interaction logic.
 #### Fields
-- `++ Chip: Chip`
+- `++ Chip: IChip`
 - `++ IsBlocked: bool`
 - `++ MainCell: ICell`
 - `+- CellPosition: Vector2Int`
@@ -215,7 +218,7 @@
     - **Params**: position - screen or world position of the tap.
 - `- Expecto.MergeBase.ICell.GetColorForLevelEditor(): Nullable<Color>`
 - `- Update(): void`
-- `- WaitAndStartFlyAnimation(Chip chip, Transform tr, Vector3 localTarget, float duration, FlightType flightType, float delay): IEnumerator`
+- `- WaitAndStartFlyAnimation(IChip chip, Transform tr, Vector3 localTarget, float duration, FlightType flightType, float delay): IEnumerator`
 ---
 
 ## CellHighlightEffect
@@ -237,8 +240,8 @@
 - `~ order: float`
 - `~ sharedMaterial: Material`
 #### Methods
-- `+ Activate(Chip chip): bool`
-- `+ Deactivate(Chip chip, bool force): void`
+- `+ Activate(IChip chip): bool`
+- `+ Deactivate(IChip chip, bool force): void`
 - `+ OnChangedCell(ICell sourceCell, ICell targetCell): void`
 - `+ OnInteractionOverCellChanged(ICell sourceCell, ICell targetCell, ICell interactableCell): void`
 - `~ CreateHighlight(Vector3 localPosition): GameObject`
@@ -304,7 +307,7 @@
 #### Fields
 - `+- ObservedCellPositions: IReadOnlyList<Vector2Int>`
 - `~ cellObserverManager: CellObserverManager`
-- `~ chip: Chip`
+- `~ chip: IChip`
 - `~ fieldGrid: IFieldGrid`
 - `- NeighborOffsetsCache: Dictionary<Vector2Int, Vector2Int[]>`
 #### Methods
@@ -357,7 +360,7 @@
 - `- stopwatchMaterial: Material`
 - `- stopwatchSpriteRenderer: SpriteRenderer`
 #### Methods
-- `+ Init(Chip chip, int effectHash): void`
+- `+ Init(IChip chip, int effectHash): void`
 - `+ OnCharging(float progress): void`
     - **Purpose**: Updates the visual state of charging based on progress
     - **Usage**: Called via event from ChipGenerator or WaitEvolutionModule during update loop
@@ -389,6 +392,7 @@
 - `+- EffectOfPrioritizingDestroying: IEffect`
 - `+- FlightSettings: ChipFlightSettings`
 - `+- IsAnimatorPaused: bool`
+- `+- IsDestroyed: bool`
 - `+- IsDestroying: bool`
 - `+- IsFinishDestroyPending: bool`
 - `+- IsMoving: bool`
@@ -444,12 +448,12 @@
     - false if movement is locked
     - **Notes**: Based on runtimeData.IsMoveLocked
     - prevents drag-and-drop when locked
-- `+ CollectHintTargets(IChipCollections collections, ICollection<Chip> targets): void`
+- `+ CollectHintTargets(IChipCollections collections, ICollection<IChip> targets): void`
     - **Purpose**: Collects compatible hint targets from all attached modules.
     - **Usage**: Called by MergeHintDragFeedback when a drag starts.
     - **Params**: collections - active chip collections on the field
     - targets - output collection of compatible target chips
-- `+ Destroy(ICell mainCell, bool force, AnimatorTrigger destroyTrigger): void`
+- `+ Destroy(ICell mainCell, bool force, ChipAnimatorTrigger destroyTrigger): void`
     - **Purpose**: Initiates the destruction of the chip by clearing grid/collection references and starting the specified destruction animation trigger.
     - **Usage**: Call to remove the chip from the field grid. The actual GameObject destruction happens in FinishDestroy, either immediately or triggered by animator event.
     - **Params**: mainCell - the chip's main occupied cell
@@ -563,7 +567,7 @@
     - **Params**: effectId - The unique hash/ID of the effect to remove
     - **Notes**: Deactivates the effect, removes it from dictionary, and updates the priority selection
 - `+ ResetTrigger(string triggerName): void`
-- `+ SendTrigger(AnimatorTrigger trigger, bool allowRepeat): void`
+- `+ SendTrigger(ChipAnimatorTrigger trigger, bool allowRepeat): void`
 - `+ SendTrigger(string trigger, bool allowRepeat): void`
     - **Purpose**: Sends a trigger to the animator and synchronizes the 'Little' state.
     - **Usage**: Called when a chip state change requires an animation trigger (e.g., Generate, Recharge, Spawn).
@@ -605,6 +609,14 @@
 - `- DeferredDestroyRoutine(): IEnumerator`
     - **Purpose**: Defers GameObject destruction by one frame to allow coroutines and event listeners to process before the object is destroyed.
     - **Usage**: Started by FinishDestroy when force destruction is requested.
+- `- Expecto.MergeBase.IChip.get_gameObject(): GameObject`
+- `- Expecto.MergeBase.IChip.get_name(): string`
+- `- Expecto.MergeBase.IChip.get_transform(): Transform`
+- `- Expecto.MergeBase.IChip.GetComponent(): T`
+- `- Expecto.MergeBase.IChip.GetComponent(Type type): Component`
+- `- Expecto.MergeBase.IChip.set_name(string value): void`
+- `- Expecto.MergeBase.IChip.TryGetComponent(T& component): bool`
+- `- Expecto.MergeBase.IChip.TryGetComponent(Type type, Component& component): bool`
 - `~ GetModules(): IChipModule[]`
 - `- HandleDestroyingEffects(): void`
     - **Purpose**: Processes damage/destruction progress on the highest-priority blocker effect when a neighboring interaction occurs
@@ -656,6 +668,27 @@
     - **Notes**: Sets effectOfPrioritizingDestroying to null if no effects with DestroyingSettings remain
 ---
 
+## ChipAnimatorTrigger
+**Inherits**: `Enum`
+#### Fields
+- `+ ContainerEmpty: ChipAnimatorTrigger`
+- `+ Destroy: ChipAnimatorTrigger`
+- `+ EvolutionDestroy: ChipAnimatorTrigger`
+- `+ EvolutionSpawn: ChipAnimatorTrigger`
+- `+ Generate: ChipAnimatorTrigger`
+- `+ Idle: ChipAnimatorTrigger`
+- `+ LittleToNormal: ChipAnimatorTrigger`
+- `+ Merge: ChipAnimatorTrigger`
+- `+ MergeGrow: ChipAnimatorTrigger`
+- `+ Recharge: ChipAnimatorTrigger`
+- `+ Spawn: ChipAnimatorTrigger`
+- `+ TapEvolutionDestroy: ChipAnimatorTrigger`
+- `+ TapEvolutionSpawn: ChipAnimatorTrigger`
+- `+ value__: int`
+- `+ WaitEvolutionDestroy: ChipAnimatorTrigger`
+- `+ WaitEvolutionSpawn: ChipAnimatorTrigger`
+---
+
 ## ChipChangedEvent
 
 > - **Purpose**: Describes a chip change on a single cell.
@@ -665,8 +698,8 @@
 - `+- ChipAdded: bool`
 - `+- ChipRemoved: bool`
 - `+- ChipReplaced: bool`
-- `+- NewChip: Chip`
-- `+- OldChip: Chip`
+- `+- NewChip: IChip`
+- `+- OldChip: IChip`
 #### Methods
 - `+ ToString(): string`
 ---
@@ -676,34 +709,34 @@
 > - **Purpose**: Provides a centralized collection of all active chips on the field, categorized by their data type. Also maintains filtered sub-collections for fast merge-target and movable chip lookups. Module-specific collections (e.g. FillableChipsByData for ContainerModule) are maintained by registered IChipCollectionHandlers.
 > - **Usage**: Injected as IChipCollections
 > - used to find all chips of a specific type or to iterate over all active chips. Call OnChipBlockingChanged when a chip's BlockingState or its cell's IsBlocked flag changes. Module handlers register themselves via RegisterHandler().
-> - **Notes**: Updated by ChipFactory during creation and by Chip during destruction. MergeableChipsByData and MovableChipsByData are kept in sync via invalidation callbacks
+> - **Notes**: Updated by IChipFactory during creation and by Chip during destruction. MergeableChipsByData and MovableChipsByData are kept in sync via invalidation callbacks
 > - never stale-read by polling. Registered IChipCollectionHandlers receive the same lifecycle events and maintain their own collections.
 #### Fields
-- `+- AllChipsByData: Dictionary<ChipData, List<Chip>>`
-- `+- MergeableChipsByData: Dictionary<ChipData, List<Chip>>`
-- `+- MovableChipsByData: Dictionary<ChipData, List<Chip>>`
-- `- customCollections: Dictionary<ChipCollectionType, Dictionary<ChipData, List<Chip>>>`
+- `+- AllChipsByData: Dictionary<ChipData, List<IChip>>`
+- `+- MergeableChipsByData: Dictionary<ChipData, List<IChip>>`
+- `+- MovableChipsByData: Dictionary<ChipData, List<IChip>>`
+- `- customCollections: Dictionary<ChipCollectionType, Dictionary<ChipData, List<IChip>>>`
 - `- fieldGrid: IFieldGrid`
 - `- handlers: List<IChipCollectionHandler>`
 #### Methods
-- `+ AddChip(Chip chip): void`
+- `+ AddChip(IChip chip): void`
     - **Purpose**: Adds a chip to the collection, grouping it by its ChipData. Also inserts it into filtered sub-collections if it passes the merge/movable criteria. Notifies all registered handlers.
-    - **Usage**: Called by ChipFactory immediately after a new chip is initialized
+    - **Usage**: Called by IChipFactory immediately after a new chip is initialized
     - **Params**: chip - the chip instance to add
-- `+ GetCollection(ChipCollectionType collectionType): Dictionary<ChipData, List<Chip>>`
+- `+ GetCollection(ChipCollectionType collectionType): Dictionary<ChipData, List<IChip>>`
     - **Purpose**: Returns the dictionary of active chips corresponding to the specified ChipCollectionType.
     - **Usage**: Called by UVS nodes like FindAnyChipNode or query logic to retrieve a chip sub-collection by enum.
     - **Params**: collectionType - enum value selecting All, Mergeable, Movable, or a module-registered collection
-- `+ GetCollection(ChipData chipData, ChipCollectionType collectionType): List<Chip>`
+- `+ GetCollection(ChipData chipData, ChipCollectionType collectionType): List<IChip>`
     - **Purpose**: Returns the list of active chips matching the given ChipData from the specified collection, or null if none are present.
     - **Usage**: Called when querying chips by ChipData and collection type directly without manual dictionary lookups.
     - **Params**: chipData - key to search for
     - collectionType - enum value selecting the target collection
-- `+ OnChipBlockingChanged(Chip chip): void`
+- `+ OnChipBlockingChanged(IChip chip): void`
     - **Purpose**: Re-evaluates a chip's presence in MergeableChipsByData and MovableChipsByData after its BlockingState or cell's IsBlocked flag changes. Notifies all registered handlers.
     - **Usage**: Called by Chip.RemoveEffect after a blocker effect is destroyed, and by LockedAreaManager when a cell's IsBlocked flag changes.
     - **Params**: chip - the chip whose eligibility may have changed
-- `+ RegisterCollection(ChipCollectionType collectionType, Dictionary<ChipData, List<Chip>> collection): void`
+- `+ RegisterCollection(ChipCollectionType collectionType, Dictionary<ChipData, List<IChip>> collection): void`
     - **Purpose**: Registers a custom chip collection dictionary under the specified ChipCollectionType.
     - **Usage**: Called from IInitializable.Initialize() of a ChipModule's collection handler.
     - **Params**: collectionType - enum key for the collection
@@ -713,7 +746,7 @@
     - **Usage**: Called from IInitializable.Initialize() of a ChipModule's collection handler.
     - **Params**: handler - the handler to add
     - must not be null
-- `+ RemoveChip(Chip chip): void`
+- `+ RemoveChip(IChip chip): void`
     - **Purpose**: Removes a chip from the collection and cleans up empty data entries. Also removes it from all filtered sub-collections. Notifies all registered handlers.
     - **Usage**: Called by Chip.Destroy just before the chip GameObject is destroyed
     - **Params**: chip - the chip instance to remove
@@ -723,10 +756,10 @@
 - `+ UnregisterHandler(IChipCollectionHandler handler): void`
     - **Purpose**: Unregisters a previously registered handler.
     - **Usage**: Called from IDisposable.Dispose() of a ChipModule's collection handler.
-- `- AddToDict(Dictionary<ChipData, List<Chip>> dict, ChipData key, Chip chip): void`
-- `- IsChipMergeable(Chip chip): bool`
-- `- IsChipMovable(Chip chip): bool`
-- `- RemoveFromDict(Dictionary<ChipData, List<Chip>> dict, ChipData key, Chip chip): void`
+- `- AddToDict(Dictionary<ChipData, List<IChip>> dict, ChipData key, IChip chip): void`
+- `- IsChipMergeable(IChip chip): bool`
+- `- IsChipMovable(IChip chip): bool`
+- `- RemoveFromDict(Dictionary<ChipData, List<IChip>> dict, ChipData key, IChip chip): void`
 ---
 
 ## ChipCollectionType
@@ -812,11 +845,11 @@
 > - **Notes**: Stateless collaborator
 > - passes EvolutionPlan.PlannedRelocations directly as IReadOnlyList without buffer copying.
 #### Fields
-- `- chipFactory: ChipFactory`
+- `- chipFactory: IChipFactory`
 - `- chipMovingLogic: IChipMovingLogic`
 - `- fieldGrid: IFieldGrid`
 #### Methods
-- `+ Execute(Chip chip, EvolutionPlan plan, EvolutionExecutionSettings settings): void`
+- `+ Execute(IChip chip, EvolutionPlan plan, EvolutionExecutionSettings settings): void`
     - **Purpose**: Executes parent destruction, neighbor relocations, result chip instantiation, MergeLight activation, and provider confirmation.
     - **Usage**: Called by ChipEvolutionService.Evolve on a valid non-destroying chip.
     - **Params**: chip - evolving parent chip
@@ -840,7 +873,7 @@
     - parentCenter - origin for primary or unified flight
     - extraSpawnOrigin - origin for secondary chips
     - settings - grouped execution configuration
-    - **Returns**: Resolved SpawnParameters struct for ChipFactory.CreateChip and SendTrigger.
+    - **Returns**: Resolved SpawnParameters struct for IChipFactory.CreateChip and SendTrigger.
 - `- SpawnPlacements(EvolutionPlan plan, Vector2Int parentSize, Vector3 chipWorldPos, Vector3 parentCenter, EvolutionExecutionSettings settings): void`
     - **Purpose**: Instantiates all planned result chips with resolved flight origins, staggered delays, initial blockers, and animator triggers.
     - **Usage**: Called by Execute after parent destruction and neighbor relocations.
@@ -850,7 +883,7 @@
     - parentCenter - primary flight origin
     - settings - grouped execution configuration
     - **Notes**: Uses TargetCell of primary placement as extraSpawnOrigin when EvolutionPoint is null and KeepPrimaryChipInPlace is enabled.
-- `- TryPlayMergeLight(Chip chip, bool playMergeLight): void`
+- `- TryPlayMergeLight(IChip chip, bool playMergeLight): void`
 ---
 
 ## ChipEvolutionPlanner
@@ -864,13 +897,13 @@
 - `- chipDataCollection: ChipDataCollection`
 - `- chipDataListBuffer: List<ChipData>`
 - `- chipMovingLogic: IChipMovingLogic`
-- `- chipsToExcludeBuffer: List<Chip>`
+- `- chipsToExcludeBuffer: List<IChip>`
 - `- extraCellsToExcludeBuffer: HashSet<ICell>`
 - `- extraCellsToFreeBuffer: HashSet<ICell>`
 - `- fieldGrid: IFieldGrid`
 - `- freeCellFinder: IFreeCellFinder`
 #### Methods
-- `+ TryCreatePlan(Chip chip, IChipEvolutionProvider provider, EvolutionPlan& plan, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree): EvolutionPlanResult`
+- `+ TryCreatePlan(IChip chip, IChipEvolutionProvider provider, EvolutionPlan& plan, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree): EvolutionPlanResult`
     - **Purpose**: Evaluates whether a chip can evolve and constructs an EvolutionPlan with placements and optional relocations.
     - **Usage**: Called by ChipEvolutionService.CanEvolve before any parent or partner chips are destroyed.
     - **Params**: chip - evolving parent chip
@@ -880,7 +913,7 @@
     - cellsToFree - optional external cells treated as freed
     - **Returns**: EvolutionPlanResult indicating Success, InvalidInput (no space notification), or NotEnoughSpace.
 - `- ClearBuffers(): void`
-- `- CollectChipsToExclude(Chip parentChip, HashSet<ICell> cellsToFree): void`
+- `- CollectChipsToExclude(IChip parentChip, HashSet<ICell> cellsToFree): void`
     - **Purpose**: Populates the exclusion list with the evolving parent chip and any chips occupying cells about to be freed.
     - **Usage**: Called before TryResolveCellPosition so absorbed or consumed chips do not block placement.
     - **Params**: parentChip - chip undergoing evolution
@@ -893,7 +926,7 @@
     - cellSet - set of cells to test against
     - **Returns**: True if at least one cell in the footprint belongs to cellSet
     - false otherwise.
-- `- TryFindExtraChipPlacements(Chip parentChip, ICell parentMainCell, ICell primaryCell, Vector2Int primaryChipSize, List<ChipMoveAction> plannedRelocations, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree): bool`
+- `- TryFindExtraChipPlacements(IChip parentChip, ICell parentMainCell, ICell primaryCell, Vector2Int primaryChipSize, List<ChipMoveAction> plannedRelocations, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree): bool`
     - **Purpose**: Plans atomic free-cell placements for secondary evolved chips while accounting for parent cleanup and neighbor relocations.
     - **Usage**: Called after resolving the primary chip cell whenever the provider yields multiple chips under relocation.
     - **Params**: parentChip - evolving parent chip
@@ -906,7 +939,7 @@
     - **Returns**: True if all extra chips fit into free cells
     - false otherwise.
     - **Notes**: Marks parent cells, cellsToFree, and relocation origin cells as freed while excluding primary result cells, cellsToExclude, and relocation destination cells.
-- `- TryPlanStandard(Chip chip, IChipEvolutionProvider provider, List<ChipSpawnData> nextChips, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree, EvolutionPlan& plan): EvolutionPlanResult`
+- `- TryPlanStandard(IChip chip, IChipEvolutionProvider provider, List<ChipSpawnData> nextChips, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree, EvolutionPlan& plan): EvolutionPlanResult`
     - **Purpose**: Executes the fast-path planning branch via IFreeCellFinder without invoking neighbor relocation logic.
     - **Usage**: Called by TryCreatePlan when primary chip size fits without growth, clamping, or exclusion overlap.
     - **Params**: chip - parent chip
@@ -916,7 +949,7 @@
     - cellsToFree - external freed cells
     - plan - output EvolutionPlan without relocations
     - **Returns**: Success if all chips fit atomically via FindFreeCellsForChips, or NotEnoughSpace otherwise.
-- `- TryPlanWithRelocation(Chip chip, ICell mainCell, ICell clampedCell, IChipEvolutionProvider provider, List<ChipSpawnData> nextChips, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree, EvolutionPlan& plan): EvolutionPlanResult`
+- `- TryPlanWithRelocation(IChip chip, ICell mainCell, ICell clampedCell, IChipEvolutionProvider provider, List<ChipSpawnData> nextChips, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree, EvolutionPlan& plan): EvolutionPlanResult`
     - **Purpose**: Plans primary placement via IChipMovingLogic relocation resolution and atomically places any extra chips around the resolved cell.
     - **Usage**: Called by TryCreatePlan when the primary evolved chip grows, is clamped to grid bounds, or overlaps cellsToExclude.
     - **Params**: chip - parent chip
@@ -943,7 +976,7 @@
 - `- mergeEventHandler: IMergeEventHandler`
 - `- planner: ChipEvolutionPlanner`
 #### Methods
-- `+ CanEvolve(Chip chip, IChipEvolutionProvider provider, EvolutionPlan& plan, bool notifyNotEnoughSpace, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree): bool`
+- `+ CanEvolve(IChip chip, IChipEvolutionProvider provider, EvolutionPlan& plan, bool notifyNotEnoughSpace, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree): bool`
     - **Purpose**: Checks whether the chip can evolve using the given evolution provider and available field space, pre-calculating placements and relocations.
     - **Usage**: Call to test if evolution can be performed
     - populates plan with pre-allocated cells and planned relocations, and raises space failure notification when enabled.
@@ -955,7 +988,7 @@
     - cellsToFree - optional external cells to consider freed despite existing chips
     - **Returns**: True if evolution can proceed
     - false otherwise.
-- `+ Evolve(Chip chip, EvolutionPlan plan, EvolutionExecutionSettings settings): void`
+- `+ Evolve(IChip chip, EvolutionPlan plan, EvolutionExecutionSettings settings): void`
     - **Purpose**: Executes the full evolution pipeline using a pre-calculated EvolutionPlan via ChipEvolutionExecutor.
     - **Usage**: Called by chip modules only after a successful CanEvolve check.
     - **Params**: chip - evolving parent chip
@@ -973,10 +1006,10 @@
 - `~ chipCollections: IChipCollections`
 - `~ fieldGrid: IFieldGrid`
 - `~ mergeEventHandler: IMergeEventHandler`
-- `- OnChipCreatedBeforeNotify: Action<Chip, ICell>`
+- `- OnChipCreatedBeforeNotify: Action<IChip, ICell>`
 - `~ resolver: IObjectResolver`
 #### Methods
-- `+ CreateChip(ICell cell, ChipData chipData, Nullable<Vector3> parentWorldPosition, Action<ChipRuntimeData> runtimeDataInitializer, ChipFlightSettings flightSettings): Chip`
+- `+ CreateChip(ICell cell, ChipData chipData, Nullable<Vector3> parentWorldPosition, Action<ChipRuntimeData> runtimeDataInitializer, ChipFlightSettings flightSettings): IChip`
     - **Purpose**: Instantiates and initializes a new chip on the specified cell
     - **Usage**: Call when spawning a new chip on the field (e.g., from container, generator, or initialization)
     - **Params**: cell - target cell to place the chip on
@@ -984,9 +1017,9 @@
     - parentWorldPosition - optional start position for flight animation
     - runtimeDataInitializer - optional delegate to modify runtime state before initialization
     - flightSettings - flight animation configuration
-    - **Returns**: The initialized Chip instance, or null if creation failed
+    - **Returns**: The initialized IChip instance, or null if creation failed
     - **Notes**: Fires OnChipCreatedBeforeNotify before grid placement and IMergeEventHandler.RaiseChipCreated after placement.
-- `+ CreateChip(Vector2Int cellPosition, ChipData chipData, Nullable<Vector3> parentWorldPosition, Action<ChipRuntimeData> runtimeDataInitializer, ChipFlightSettings flightSettings): Chip`
+- `+ CreateChip(Vector2Int cellPosition, ChipData chipData, Nullable<Vector3> parentWorldPosition, Action<ChipRuntimeData> runtimeDataInitializer, ChipFlightSettings flightSettings): IChip`
     - **Purpose**: Instantiates and initializes a new chip at the specified grid coordinates
     - **Usage**: Convenience wrapper around the cell-based CreateChip method
     - **Params**: cellPosition - target grid coordinates
@@ -1072,7 +1105,7 @@
 - `- liftCoroutine: Coroutine`
 - `- shadowEffect: IShadowEffect`
 #### Methods
-- `+ Init(Chip chip): void`
+- `+ Init(IChip chip): void`
 - `+ StartFastLiftHeight(): void`
 - `+ StartFastLowerLiftHeight(): void`
 - `+ StartLiftCoroutine(float fromValue, float toValue, float duration): void`
@@ -1108,7 +1141,7 @@
 - `+ ClearPropertyBlock(): void`
     - **Purpose**: Clears MaterialPropertyBlock on renderers to re-enable static batching
     - **Usage**: Called after animations complete or upon effect deactivation
-- `+ Init(Chip chip): void`
+- `+ Init(IChip chip): void`
     - **Purpose**: Initializes the controller with the chip reference and caches default materials
     - **Usage**: Called from Chip.Init
     - **Params**: chip - the parent Chip component
@@ -1157,17 +1190,17 @@
 - `+- EffectMaterial: Material`
 - `~ isMaterialAnimating: bool`
 #### Methods
-- `+ Activate(Chip chip): bool`
+- `+ Activate(IChip chip): bool`
     - **Purpose**: Activates the effect and switches the chip renderer material to the custom effect material
     - **Usage**: Called to activate this visual effect on the chip
     - **Params**: chip - target Chip component
     - **Returns**: True if activation succeeded and was not hidden by blocking state
-- `+ Deactivate(Chip chip, bool force): void`
+- `+ Deactivate(IChip chip, bool force): void`
     - **Purpose**: Deactivates the effect and restores the chip's default material
     - **Usage**: Called to disable this visual effect
     - **Params**: chip - target Chip component
     - force - whether to force immediate state transition
-- `+ Init(Chip chip, int effectId): void`
+- `+ Init(IChip chip, int effectId): void`
     - **Purpose**: Initializes the effect and registers its custom material with the chip's material controller
     - **Usage**: Called when the effect is initialized on a chip
     - **Params**: chip - parent Chip component
@@ -1190,16 +1223,16 @@
 > - **Usage**: Called when a chip is dragged or when an evolved/merged chip grows and needs more space.
 > - **Notes**: Reuses internal scratch buffers to avoid allocations during CanChipMoving and TryResolveCellPosition checks.
 #### Fields
-- `- excludeChipSetBuffer: HashSet<Chip>`
+- `- excludeChipSetBuffer: HashSet<IChip>`
 - `- fieldGrid: IFieldGrid`
 - `- freeCellFinder: IFreeCellFinder`
-- `- movingChipsSetBuffer: HashSet<Chip>`
+- `- movingChipsSetBuffer: HashSet<IChip>`
 - `- NeighborOffsets: Vector2Int[]`
 - `- occupiedCellsBuffer: List<ICell>`
-- `- singleChipExcludeBuffer: Chip[]`
+- `- singleChipExcludeBuffer: IChip[]`
 - `- unavailableCellsBuffer: HashSet<ICell>`
 #### Methods
-- `+ CanChipMoving(ICell leftTopCell, IReadOnlyList<Chip> chipsToExclude, Vector2Int chipSize, List`1& plannedRelocations, int maxRelocations, HashSet<ICell> cellsToExclude): bool`
+- `+ CanChipMoving(ICell leftTopCell, IReadOnlyList<IChip> chipsToExclude, Vector2Int chipSize, List`1& plannedRelocations, int maxRelocations, HashSet<ICell> cellsToExclude): bool`
     - **Purpose**: Checks if a chip can move to a target and if conflicting chips can be relocated.
     - **Usage**: Internal check before performing actual relocation
     - also used by evolution, merge, and scenario logic.
@@ -1236,7 +1269,7 @@
     - **Params**: preferredCell - desired top-left anchor cell
     - chipSize - target dimensions in cells
     - **Returns**: Valid clamped anchor cell within field bounds, or null if preferredCell is null or the footprint does not fit in the field.
-- `+ TryResolveCellPosition(ICell preferredCell, IReadOnlyList<Chip> chipsToExclude, Vector2Int chipSize, ICell& resolvedCell, List`1& plannedRelocations, HashSet<ICell> cellsToExclude): bool`
+- `+ TryResolveCellPosition(ICell preferredCell, IReadOnlyList<IChip> chipsToExclude, Vector2Int chipSize, ICell& resolvedCell, List`1& plannedRelocations, HashSet<ICell> cellsToExclude): bool`
     - **Purpose**: Finds the best valid cell for a chip around preferredCell, prioritizing zero neighbor relocations and otherwise minimizing relocation count.
     - **Usage**: Called when a chip grows, was clamped to grid bounds, or overlaps excluded cells.
     - **Params**: preferredCell - preferred anchor cell
@@ -1249,7 +1282,7 @@
     - false otherwise.
     - **Notes**: Tests preferredCell first, then 8 NeighborOffsets (orthogonal before diagonal), skipping blocked cells and returning early on zero relocations.
 - `- ClearCheckBuffers(): void`
-- `- PopulateOccupiedCellsInArea(Vector2Int cellPos, Vector2Int chipSize, IReadOnlyList<Chip> chipsToExclude): void`
+- `- PopulateOccupiedCellsInArea(Vector2Int cellPos, Vector2Int chipSize, IReadOnlyList<IChip> chipsToExclude): void`
 ---
 
 ## ChipPowerBoosterData
@@ -1465,7 +1498,7 @@
     - **Purpose**: Maps changed cell to its index in pending list.
     - **Usage**: Allows O(1) collapse of repeated updates for the same cell within one frame.
 #### Methods
-- `+ Enqueue(ICell cell, Chip oldChip, Chip newChip): void`
+- `+ Enqueue(ICell cell, IChip oldChip, IChip newChip): void`
     - **Purpose**: Enqueues or merges chip change for a cell.
     - **Usage**: If the same cell changed earlier in the frame, keeps the first OldChip and updates only NewChip.
     - **Notes**: Uses pendingIndexByCell for O(1) merge instead of linear scan.
@@ -1479,15 +1512,14 @@
 > - **Usage**: Attach to a GameObject that manages chip drag-and-drop interactions.
 > - **Notes**: Coordinates chip movement, merge checks, and swap logic. Relies on GameManager for cell/chip operations.
 #### Fields
-- `+- Chip: Chip`
+- `+- Chip: IChip`
 - `+- IsDragging: bool`
 - `- cellsToCheckBuffer: List<ICell>`
 - `~ chipFinder: IChipFinder`
 - `~ chipMovingLogic: IChipMovingLogic`
-- `~ currentInteractionChip: Chip`
+- `~ currentInteractionChip: IChip`
 - `~ currentMergableCell: ICell`
 - `~ dragFeedbacks: List<IDragFeedback>`
-- `~ draggableChip: Chip`
 - `~ draggableTransform: Transform`
     - **Purpose**: Cached transform of the chip being dragged
     - **Usage**: Internal field
@@ -1579,7 +1611,7 @@
 > - supports both chip-based and cell-based effects
 #### Fields
 - `+- BlockingSettings: EffectBlockingSettings`
-- `+- Chip: Chip`
+- `+- Chip: IChip`
 - `+- DestroyingSettings: EffectDestroyingSettings`
 - `+~ IsActive: bool`
 - `+- IsSkipDestroy: bool`
@@ -1605,7 +1637,7 @@
     - cleared and queried in OnMovingStateChanged when movement stops
 - `~ sendAnimatorTrigger: bool`
 #### Methods
-- `+ Activate(Chip chip): bool`
+- `+ Activate(IChip chip): bool`
     - **Purpose**: Activates the effect on the specified chip
     - **Usage**: Call when the chip or non-chip visual owner is activated
     - trigger 'Activate' animation if configured
@@ -1614,20 +1646,20 @@
     - false if skipped because effectId is in chip.BlockingState.HideEffectIds or if activation is deferred due to chip movement with deactivateOnMove enabled
     - **Notes**: Pass null only for non-chip visuals
     - when chip is provided, applies BlockingSettings and respects HideEffectIds. If deactivateOnMove is true and chip is moving, activation is deferred until movement finishes (restoreStateAfterMove set to true).
-- `+ ActivateByOwner(Chip chip, ISubEffectOwner owner): bool`
+- `+ ActivateByOwner(IChip chip, ISubEffectOwner owner): bool`
     - **Purpose**: Activates the effect on the specified chip with an owner reference
     - **Usage**: Called by sub-effect owners during ActivateSubEffects to track active owners
     - activates effect if not already active
     - **Params**: chip - the chip this effect belongs to
     - owner - the owner initiating activation
     - **Returns**: True if the effect is or became active
-- `+ Deactivate(Chip chip, bool force): void`
+- `+ Deactivate(IChip chip, bool force): void`
     - **Purpose**: Deactivates the effect on the specified chip
     - **Usage**: Call when the chip is deactivated or disabled
     - trigger 'Deactivate' animation if configured
     - **Params**: chip - the chip this effect belongs to
     - force - if true, forces immediate animation state change (plays 'Deactivate' state at end time)
-- `+ DeactivateByOwner(Chip chip, ISubEffectOwner owner, bool force): void`
+- `+ DeactivateByOwner(IChip chip, ISubEffectOwner owner, bool force): void`
     - **Purpose**: Deactivates the effect on the specified chip with an owner reference
     - **Usage**: Called by sub-effect owners during DeactivateSubEffects
     - deactivates effect only when all owners have deactivated
@@ -1638,7 +1670,7 @@
     - **Purpose**: Returns the unique hash/ID of this effect for identification in the chip's effects dictionary
     - **Usage**: Called by external code to retrieve the effect's ID for lookup or removal
     - **Returns**: The hash code that identifies this effect
-- `+ Init(Chip chip, int effectId): void`
+- `+ Init(IChip chip, int effectId): void`
     - **Purpose**: Initializes the effect with chip reference and its effect hash ID
     - **Usage**: Called from Chip.AddEffect after instantiation to set up the effect's runtime state
     - **Params**: chip - the chip this effect belongs to
@@ -1669,7 +1701,7 @@
     - **Usage**: Override to handle logic when the chip moves over a different cell without changing parent
     - **Params**: underCell - the new cell under the chip
     - overCell - the previous cell under the chip
-- `+ OnMovingStateChanged(Chip chip, bool isMoving): void`
+- `+ OnMovingStateChanged(IChip chip, bool isMoving): void`
     - **Purpose**: Called when the chip's movement state changes (e.g., starting or ending a drag, or system-initiated movement)
     - **Usage**: Override in derived classes to react to movement (e.g., stopping animations, hiding visuals)
     - **Params**: chip - the owner chip
@@ -1690,7 +1722,7 @@
 - `+ SkipDestroy(): void`
     - **Purpose**: Marks the effect to skip automatic destruction when its owner chip is destroyed, and detaches it from the chip transform hierarchy
     - **Usage**: Called when an effect needs to outlive the chip, e.g. a merge visual effect played on a destroyed chip
-- `+ TryDestroyEffect(Chip chip, EffectDestroyingSettings settings, EffectDestroyingRuntimeData destroyingData): bool`
+- `+ TryDestroyEffect(IChip chip, EffectDestroyingSettings settings, EffectDestroyingRuntimeData destroyingData): bool`
     - **Purpose**: Evaluates whether the effect has reached its destruction threshold based on neighboring merge count and transitions through additional states
     - **Usage**: Called from Chip.HandleDestroyingEffects when effectOfPrioritizingDestroying processes a neighboring merge event
     - **Params**: chip - owner chip
@@ -1700,8 +1732,8 @@
     - false if still alive
     - **Notes**: When not yet destroyed, sends a trigger from AdditionalStates to the effect animator
     - when all additional states are exhausted, deactivates the effect
-- `- ActivateSubEffectCoroutine(Chip chip, ISubEffect se): IEnumerator`
-- `~ ActivateSubEffects(Chip chip): void`
+- `- ActivateSubEffectCoroutine(IChip chip, ISubEffect se): IEnumerator`
+- `~ ActivateSubEffects(IChip chip): void`
     - **Purpose**: Activates all configured sub-effects, either immediately or after their respective activation delays
     - **Usage**: Called when the parent effect successfully activates in Effect.Activate
     - **Params**: chip - The owner chip activating this effect
@@ -1712,8 +1744,8 @@
     - **Usage**: Called internally during Init
     - scales the effect proportionally or non-proportionally
     - **Params**: chipSize - the grid dimensions of the chip (e.g., Data.Size)
-- `- DeactivateSubEffectCoroutine(Chip chip, ISubEffect se): IEnumerator`
-- `~ DeactivateSubEffects(Chip chip, bool force): void`
+- `- DeactivateSubEffectCoroutine(IChip chip, ISubEffect se): IEnumerator`
+- `~ DeactivateSubEffects(IChip chip, bool force): void`
     - **Purpose**: Deactivates all configured sub-effects, either immediately or after their respective deactivation delays
     - **Usage**: Called when the parent effect deactivates in Effect.Deactivate
     - **Params**: chip - The owner chip deactivating this effect
@@ -1727,7 +1759,7 @@
     - **Params**: name - name of the animator state to verify
     - **Returns**: True if state exists in any animator layer, false otherwise
 - `~ HasTrigger(string name): bool`
-- `~ InitSubEffects(Chip chip): void`
+- `~ InitSubEffects(IChip chip): void`
     - **Purpose**: Initializes sub-effects configuration for the owner chip
     - **Usage**: Called during Effect.Init to set up sub-effects state
     - **Params**: chip - The owner chip that hosts the effects
@@ -1995,20 +2027,20 @@
 > - **Purpose**: Groups Mecanim animator triggers dispatched during chip evolution lifecycle events.
 > - **Usage**: Serialized inside EvolutionExecutionSettings.Triggers on chip modules.
 #### Fields
-- `+ DestroyTrigger: AnimatorTrigger`
+- `+ DestroyTrigger: ChipAnimatorTrigger`
     - **Purpose**: Mecanim animation trigger sent to the parent chip when destruction begins upon successful evolution.
     - **Usage**: Set to trigger appropriate destruction animation such as TapEvolutionDestroy, WaitEvolutionDestroy, or EvolutionDestroy.
-- `+ EmptyDestroyTrigger: AnimatorTrigger`
+- `+ EmptyDestroyTrigger: ChipAnimatorTrigger`
     - **Purpose**: Mecanim animation trigger sent to the parent chip when the evolution provider produces no next chips.
-    - **Usage**: Defaults to AnimatorTrigger.Destroy.
-- `+ GrowTrigger: AnimatorTrigger`
+    - **Usage**: Defaults to ChipAnimatorTrigger.Destroy.
+- `+ GrowTrigger: ChipAnimatorTrigger`
     - **Purpose**: Mecanim animation trigger sent to the primary spawned chip when its grid size increases compared to the parent chip.
-    - **Usage**: Defaults to AnimatorTrigger.MergeGrow
+    - **Usage**: Defaults to ChipAnimatorTrigger.MergeGrow
     - falls back to MergeGrow when left at Idle.
-- `+ MultiSpawnTrigger: AnimatorTrigger`
+- `+ MultiSpawnTrigger: ChipAnimatorTrigger`
     - **Purpose**: Mecanim animation trigger sent to newly spawned chips when spawning with flight animation.
-    - **Usage**: Defaults to AnimatorTrigger.Generate.
-- `+ SpawnTrigger: AnimatorTrigger`
+    - **Usage**: Defaults to ChipAnimatorTrigger.Generate.
+- `+ SpawnTrigger: ChipAnimatorTrigger`
     - **Purpose**: Mecanim animation trigger sent to newly spawned chips when spawning a primary chip in place.
     - **Usage**: Set to module-specific spawn trigger such as TapEvolutionSpawn, WaitEvolutionSpawn, EvolutionSpawn, or Merge.
 - `+- Default: EvolutionTriggerSettings`
@@ -2192,7 +2224,7 @@
     - size - chip size (width, height).
     - **Returns**: True if the area is fully within field bounds
     - otherwise false.
-- `+ SetChipInCell(ICell cell, Chip chip): void`
+- `+ SetChipInCell(ICell cell, IChip chip): void`
     - **Purpose**: Places a chip into a target cell and updates observer-visible state for placement/removal.
     - **Usage**: Call to place, move, or remove a chip in grid coordinates while keeping chip-change notifications and multi-cell occupancy metadata in sync.
     - **Params**: cell - target main cell for placement or clearing
@@ -2217,7 +2249,7 @@
 #### Fields
 - `- cameraBoundsMultiplier: float`
 - `- chipDataCollection: ChipDataCollection`
-- `- chipFactory: ChipFactory`
+- `- chipFactory: IChipFactory`
 - `- fieldData: FieldData`
 - `- fieldGrid: IFieldGrid`
 - `- mergeCamera: IMergeCamera`
@@ -2275,7 +2307,7 @@
 - `- fieldGrid: IFieldGrid`
 - `- priorityPositionsBuffer: List<Vector2Int>`
 #### Methods
-- `+ FindFreeCellsForChips(Vector2Int parentPos, Vector2Int parentSize, IReadOnlyList<ChipData> chipsToPlace, Chip chipToIgnore, List`1& resultsBuffer, HashSet<ICell> cellsToExclude, HashSet<Chip> chipsToPotentiallyMove, bool onlyAround, HashSet<ICell> cellsToFree, int startIndex): bool`
+- `+ FindFreeCellsForChips(Vector2Int parentPos, Vector2Int parentSize, IReadOnlyList<ChipData> chipsToPlace, IChip chipToIgnore, List`1& resultsBuffer, HashSet<ICell> cellsToExclude, HashSet<IChip> chipsToPotentiallyMove, bool onlyAround, HashSet<ICell> cellsToFree, int startIndex): bool`
     - **Purpose**: Finds free cells for placing multiple chips atomically without GC allocations.
     - **Usage**: Call to locate valid free cells for a batch of chips (e.g. during tap evolution). Returns true if cells for all chips were successfully allocated into resultsBuffer.
     - **Params**: parentPos - origin area position
@@ -2289,7 +2321,7 @@
     - cellsToFree - optional external cells treated as freed
     - startIndex - starting index in chipsToPlace.
     - **Returns**: True if placement is found for all chips from startIndex onward, false otherwise.
-- `+ FindNearestFreeCell(Vector2Int parentPos, Vector2Int parentSize, Vector2Int childChipSize, Chip chipToPlace, HashSet<ICell> cellsToExclude, HashSet<Chip> chipsToPotentiallyMove, bool onlyAround, IReadOnlyList<Vector2Int> priorityPositions, HashSet<ICell> cellsToFree): ICell`
+- `+ FindNearestFreeCell(Vector2Int parentPos, Vector2Int parentSize, Vector2Int childChipSize, IChip chipToPlace, HashSet<ICell> cellsToExclude, HashSet<IChip> chipsToPotentiallyMove, bool onlyAround, IReadOnlyList<Vector2Int> priorityPositions, HashSet<ICell> cellsToFree): ICell`
     - **Purpose**: Finds the nearest free cell for placing a chip, starting the search from a rectangular area.
     - **Usage**: Call to find a suitable cell for a chip, considering exclusions and movable chips. The search is performed first within the specified parent area and then spirally expands around it.
     - **Params**: parentPos - area start
@@ -2300,7 +2332,7 @@
     - chipsToPotentiallyMove - chips allowed to move
     - onlyAround - if true, search only in the immediate neighborhood.
     - **Returns**: The nearest free Cell or null if none found.
-- `- IsAreaCompletelyFree(Vector2Int cellPos, Vector2Int chipSize, Chip chipToPlace, HashSet<ICell> excludedCellsSet, HashSet<Chip> movingChipsSet, HashSet<ICell> cellsToFree): bool`
+- `- IsAreaCompletelyFree(Vector2Int cellPos, Vector2Int chipSize, IChip chipToPlace, HashSet<ICell> excludedCellsSet, HashSet<IChip> movingChipsSet, HashSet<ICell> cellsToFree): bool`
 ---
 
 ## HintEffect
@@ -2316,7 +2348,7 @@
 - `- hintCoroutine: Coroutine`
 - `- hintService: IHintService`
 #### Methods
-- `+ Deactivate(Chip chip, bool force): void`
+- `+ Deactivate(IChip chip, bool force): void`
 - `+ Hint(bool force): void`
     - **Purpose**: Triggers the 'Hint' animator trigger to show a visual hint, optionally forcing it to display immediately.
     - **Usage**: Called automatically when a chip is spawned or moved, or on demand to display hints. Pass force=true to trigger immediately.
@@ -2346,7 +2378,7 @@
 > - **Usage**: Use instead of the concrete Cell type in all logic, interaction, and effect code. Enables testability and implementation swapping.
 > - **Notes**: Implemented by Cell : MonoBehaviour. Expose Transform so effects can re-parent without casting to MonoBehaviour.
 #### Fields
-- `++ Chip: Chip`
+- `++ Chip: IChip`
 - `++ IsBlocked: bool`
 - `++ MainCell: ICell`
 - `+- CellPosition: Vector2Int`
@@ -2395,12 +2427,80 @@
 - `+ OnCharging(float progress): void`
 ---
 
+## IChip
+
+> - **Purpose**: Contract for chip instances placed on the field grid, abstracting visual representation, module orchestration, effects, and interactions
+> - **Usage**: Use IChip instead of concrete Chip across field logic, modules, effects, Visual Scripting, and tests
+> - **Notes**: Implemented by Chip : MonoBehaviour
+> - exposes Transform/GameObject/name/GetComponent/TryGetComponent and IsDestroyed for safe Unity lifecycle checks
+#### Fields
+- `++ CellPosition: Vector2Int`
+- `++ LogEnable: bool`
+- `++ name: string`
+- `+- AnimationNode: Transform`
+- `+- Animator: Animator`
+- `+- BlockingState: CombinedBlockingState`
+- `+- CellSubscriber: ICellSubscriber`
+- `+- Data: ChipData`
+- `+- EffectOfPrioritizingDestroying: IEffect`
+- `+- FlightSettings: ChipFlightSettings`
+- `+- gameObject: GameObject`
+- `+- IsAnimatorPaused: bool`
+- `+- IsDestroyed: bool`
+- `+- IsDestroying: bool`
+- `+- IsFinishDestroyPending: bool`
+- `+- IsMoving: bool`
+- `+- IsSpawning: bool`
+- `+- LiftController: IChipLiftController`
+- `+- MaterialController: IChipMaterialController`
+- `+- RuntimeData: ChipRuntimeData`
+- `+- SortingLayer: IChipSortingLayer`
+- `+- transform: Transform`
+#### Methods
+- `+ AddEffect(IEffect effect, int effectHash, bool activate, bool deactivate): void`
+- `+ CanInteract(ICell sourceCell, ICell targetCell): bool`
+- `+ CanMoving(): bool`
+- `+ CollectHintTargets(IChipCollections collections, ICollection<IChip> targets): void`
+- `+ Destroy(ICell mainCell, bool force, ChipAnimatorTrigger destroyTrigger): void`
+- `+ FinishDestroy(): void`
+- `+ GetComponent(): T`
+- `+ GetComponent(Type type): Component`
+- `+ GetEffect(int effectHash): IEffect`
+- `+ GetEffect(int effectHash): T`
+- `+ Init(ChipData data, ChipRuntimeData runtimeData): void`
+- `+ InitRuntimeData(ChipData data, ChipRuntimeData& runtimeData): void`
+- `+ IsDragging(): bool`
+- `+ OnChangedCell(ICell sourceCell, ICell targetCell): void`
+- `+ OnDrag(Vector2 position, ICell anchorCell): void`
+- `+ OnDragEnd(Vector2 position): void`
+- `+ OnDraggingChipWithMoveLocked(): void`
+- `+ OnDragStart(Vector2 position): void`
+- `+ OnInteract(ICell sourceCell, ICell targetCell, DragInteractionResult& result): bool`
+- `+ OnInteractionOverCellChanged(ICell prevCell, ICell currentCell, ICell underCell): void`
+- `+ OnInteractionUnderCellChanged(ICell underCell, ICell overCell): void`
+- `+ OnNeighborsChipOfInteraction(): void`
+- `+ OnTap(Vector2 position): void`
+- `+ PauseAnimator(bool pause): void`
+- `+ RemoveEffect(int effectId): void`
+- `+ ResetTrigger(string triggerName): void`
+- `+ SendTrigger(ChipAnimatorTrigger trigger, bool allowRepeat): void`
+- `+ SendTrigger(string trigger, bool allowRepeat): void`
+- `+ SetDragging(bool value): void`
+- `+ SetFlightSettings(ChipFlightSettings settings): void`
+- `+ SetMoving(bool value): void`
+- `+ SetRotationZ(float zAngle): void`
+- `+ StopSpawning(): void`
+- `+ TryGetComponent(T& component): bool`
+- `+ TryGetComponent(Type type, Component& component): bool`
+- `+ UpdateVisual(): void`
+---
+
 ## IChipChangeNotifier
 
 > - **Purpose**: Collects chip-change records from FieldGrid during the frame.
 > - **Usage**: Flushes changes all at once (called from FieldEventHandler.LateUpdate) to ensure consistent end-of-frame snapshots.
 #### Methods
-- `+ Enqueue(ICell cell, Chip oldChip, Chip newChip): void`
+- `+ Enqueue(ICell cell, IChip oldChip, IChip newChip): void`
     - **Purpose**: Record a chip change.
     - **Usage**: Called by FieldGrid.SetChipInCell before mutating state.
     - **Params**: cell - the location of change
@@ -2418,24 +2518,24 @@
 > - register via IInitializable calling chipCollections.RegisterHandler(this). Core never references concrete module types directly.
 > - **Notes**: Called synchronously from ChipCollections lifecycle methods. Implementations must be allocation-free in hot paths.
 #### Methods
-- `+ OnChipAdded(Chip chip): void`
-- `+ OnChipBlockingChanged(Chip chip): void`
-- `+ OnChipRemoved(Chip chip): void`
+- `+ OnChipAdded(IChip chip): void`
+- `+ OnChipBlockingChanged(IChip chip): void`
+- `+ OnChipRemoved(IChip chip): void`
 ---
 
 ## IChipCollections
 #### Fields
-- `+- AllChipsByData: Dictionary<ChipData, List<Chip>>`
-- `+- MergeableChipsByData: Dictionary<ChipData, List<Chip>>`
-- `+- MovableChipsByData: Dictionary<ChipData, List<Chip>>`
+- `+- AllChipsByData: Dictionary<ChipData, List<IChip>>`
+- `+- MergeableChipsByData: Dictionary<ChipData, List<IChip>>`
+- `+- MovableChipsByData: Dictionary<ChipData, List<IChip>>`
 #### Methods
-- `+ AddChip(Chip chip): void`
-- `+ GetCollection(ChipCollectionType collectionType): Dictionary<ChipData, List<Chip>>`
-- `+ GetCollection(ChipData chipData, ChipCollectionType collectionType): List<Chip>`
-- `+ OnChipBlockingChanged(Chip chip): void`
-- `+ RegisterCollection(ChipCollectionType collectionType, Dictionary<ChipData, List<Chip>> collection): void`
+- `+ AddChip(IChip chip): void`
+- `+ GetCollection(ChipCollectionType collectionType): Dictionary<ChipData, List<IChip>>`
+- `+ GetCollection(ChipData chipData, ChipCollectionType collectionType): List<IChip>`
+- `+ OnChipBlockingChanged(IChip chip): void`
+- `+ RegisterCollection(ChipCollectionType collectionType, Dictionary<ChipData, List<IChip>> collection): void`
 - `+ RegisterHandler(IChipCollectionHandler handler): void`
-- `+ RemoveChip(Chip chip): void`
+- `+ RemoveChip(IChip chip): void`
 - `+ UnregisterCollection(ChipCollectionType collectionType): void`
 - `+ UnregisterHandler(IChipCollectionHandler handler): void`
 ---
@@ -2459,7 +2559,7 @@
 > - **Usage**: Injected via VContainer as IChipEvolutionService into chip modules including Merge2Module, TapEvolutionModule, UnlockAreaModule, WaitEvolutionModule, ContainerModule, and GeneratorModule.
 > - **Notes**: Coordinates ChipEvolutionPlanner, ChipEvolutionExecutor, and IMergeEventHandler.
 #### Methods
-- `+ CanEvolve(Chip chip, IChipEvolutionProvider provider, EvolutionPlan& plan, bool notifyNotEnoughSpace, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree): bool`
+- `+ CanEvolve(IChip chip, IChipEvolutionProvider provider, EvolutionPlan& plan, bool notifyNotEnoughSpace, HashSet<ICell> cellsToExclude, HashSet<ICell> cellsToFree): bool`
     - **Purpose**: Checks whether the chip can evolve using the given evolution provider and available field space, pre-calculating placements and relocations.
     - **Usage**: Call before initiating evolution
     - computes EvolutionPlan with assigned cells and optionally notifies if space is insufficient.
@@ -2471,12 +2571,22 @@
     - cellsToFree - optional external cells to consider freed despite existing chips
     - **Returns**: True if space is available and evolution can proceed
     - false otherwise
-- `+ Evolve(Chip chip, EvolutionPlan plan, EvolutionExecutionSettings settings): void`
+- `+ Evolve(IChip chip, EvolutionPlan plan, EvolutionExecutionSettings settings): void`
     - **Purpose**: Executes the chip evolution using a pre-calculated EvolutionPlan: destroys the parent chip, relocates neighbors, spawns next chips, plays effects, and confirms the provider.
     - **Usage**: Called only after a successful CanEvolve check.
     - **Params**: chip - the parent chip undergoing evolution
     - plan - pre-calculated evolution plan from CanEvolve
     - settings - grouped execution configuration for triggers, flight, and behavior
+---
+
+## IChipFactory
+
+> - **Purpose**: Contract for instantiating, initializing, and placing IChip instances onto the field grid
+> - **Usage**: Inject via VContainer as IChipFactory across initializers, modules, services, and tests
+#### Methods
+- `+ CreateChip(ICell cell, ChipData chipData, Nullable<Vector3> parentWorldPosition, Action<ChipRuntimeData> runtimeDataInitializer, ChipFlightSettings flightSettings): IChip`
+- `+ CreateChip(Vector2Int cellPosition, ChipData chipData, Nullable<Vector3> parentWorldPosition, Action<ChipRuntimeData> runtimeDataInitializer, ChipFlightSettings flightSettings): IChip`
+- `+ Init(IObjectResolver resolver, IFieldGrid fieldGrid, IChipCollections chipCollections, IMergeEventHandler mergeEventHandler): void`
 ---
 
 ## IChipFinder
@@ -2485,7 +2595,7 @@
 > - **Usage**: Implement this interface for different strategies of locating chips on the field
 > - **Notes**: Allows for dependency injection of various chip discovery mechanisms
 #### Methods
-- `+ FindChips(ICell cell, Vector2Int chipSize): HashSet<Chip>`
+- `+ FindChips(ICell cell, Vector2Int chipSize): HashSet<IChip>`
 ---
 
 ## IChipFlyAnimation
@@ -2520,7 +2630,7 @@
 #### Fields
 - `++ LiftHeight: float`
 #### Methods
-- `+ Init(Chip chip): void`
+- `+ Init(IChip chip): void`
     - **Purpose**: Initializes the controller with the parent chip reference and retrieves its shadow effect
     - **Usage**: Called automatically during Chip.Awake / initialization
     - **Params**: chip - the parent Chip component
@@ -2557,7 +2667,7 @@
 - `+ ClearPropertyBlock(): void`
     - **Purpose**: Clears the MaterialPropertyBlock on renderers to fully restore static batching
     - **Usage**: Called when shader animation finishes and the chip enters static state
-- `+ Init(Chip chip): void`
+- `+ Init(IChip chip): void`
     - **Purpose**: Initializes the controller with the parent chip reference and caches default material
     - **Usage**: Called automatically during Chip.Init
     - **Params**: chip - the parent Chip component
@@ -2606,13 +2716,13 @@
     - targetCell - hovered destination cell
     - **Returns**: True if this module can handle the interaction
     - false otherwise.
-- `+ CollectHintTargets(IChipCollections collections, ICollection<Chip> targets): void`
+- `+ CollectHintTargets(IChipCollections collections, ICollection<IChip> targets): void`
     - **Purpose**: Collects compatible target chips on the field for drag hint highlighting.
     - **Usage**: Called by Chip.CollectHintTargets during drag start feedback.
     - **Params**: collections - active field chip collections
     - targets - output collection to populate with compatible target chips
 - `+ DestroyModule(): void`
-- `+ Init(Chip chip, ChipData data, ChipRuntimeData runtimeData): void`
+- `+ Init(IChip chip, ChipData data, ChipRuntimeData runtimeData): void`
 - `+ InitRuntimeData(ChipData data, ChipRuntimeData runtimeData): void`
 - `+ OnChangedCell(ICell sourceCell, ICell targetCell): void`
 - `+ OnDrag(Vector2 position, ICell anchorCell): void`
@@ -2649,7 +2759,7 @@
 > - **Usage**: Use to manage chip movement on the field, clamp multi-cell footprints inside grid bounds, and resolve placements with minimal neighbor relocations.
 > - **Notes**: Implemented by ChipMovingLogic.
 #### Methods
-- `+ CanChipMoving(ICell leftTopCell, IReadOnlyList<Chip> chipsToExclude, Vector2Int chipSize, List`1& plannedRelocations, int maxRelocations, HashSet<ICell> cellsToExclude): bool`
+- `+ CanChipMoving(ICell leftTopCell, IReadOnlyList<IChip> chipsToExclude, Vector2Int chipSize, List`1& plannedRelocations, int maxRelocations, HashSet<ICell> cellsToExclude): bool`
     - **Purpose**: Checks if a chip can move to a target and plans relocations if necessary.
     - **Usage**: Call before moving a chip to validate if the move is possible.
     - **Params**: leftTopCell - target anchor cell
@@ -2679,7 +2789,7 @@
     - **Params**: preferredCell - desired top-left anchor cell
     - chipSize - target chip dimensions in cells
     - **Returns**: Valid clamped anchor cell within field bounds, or null if preferredCell is null or the chip exceeds field dimensions.
-- `+ TryResolveCellPosition(ICell preferredCell, IReadOnlyList<Chip> chipsToExclude, Vector2Int chipSize, ICell& resolvedCell, List`1& plannedRelocations, HashSet<ICell> cellsToExclude): bool`
+- `+ TryResolveCellPosition(ICell preferredCell, IReadOnlyList<IChip> chipsToExclude, Vector2Int chipSize, ICell& resolvedCell, List`1& plannedRelocations, HashSet<ICell> cellsToExclude): bool`
     - **Purpose**: Finds the best valid cell for a chip around preferredCell, prioritizing zero relocations and otherwise minimizing relocation count.
     - **Usage**: Call when a growing, boundary-clamped, or overlapping chip requires relocation-aware placement.
     - **Params**: preferredCell - preferred anchor cell
@@ -2723,9 +2833,9 @@
 > - **Usage**: Implement on MonoBehaviours to receive drag lifecycle callbacks for visual hints (e.g., MergeHint, GroupCounter).
 > - **Notes**: Collected via GetComponents<IDragFeedback>() in DraggableChipLogic.Awake(). OnDragFeedback is only called when the anchor cell changes.
 #### Methods
-- `+ OnDragEndFeedback(Chip chip, DragInteractionResult interaction): void`
-- `+ OnDragFeedback(Chip chip, ICell prevCell, ICell newCell): void`
-- `+ OnDragStartFeedback(Chip chip): void`
+- `+ OnDragEndFeedback(IChip chip, DragInteractionResult interaction): void`
+- `+ OnDragFeedback(IChip chip, ICell prevCell, ICell newCell): void`
+- `+ OnDragStartFeedback(IChip chip): void`
 ---
 
 ## IEffect
@@ -2740,10 +2850,10 @@
 - `+- IsActive: bool`
 - `+- IsSkipDestroy: bool`
 #### Methods
-- `+ Activate(Chip chip): bool`
-- `+ Deactivate(Chip chip, bool force): void`
+- `+ Activate(IChip chip): bool`
+- `+ Deactivate(IChip chip, bool force): void`
 - `+ GetId(): int`
-- `+ Init(Chip chip, int effectHash): void`
+- `+ Init(IChip chip, int effectHash): void`
 - `+ OnChangedCell(ICell sourceCell, ICell targetCell): void`
 - `+ OnChipAnimationTrigger(string triggerName): void`
     - **Purpose**: Called on the effect when an animation trigger is sent to the owner chip
@@ -2751,13 +2861,13 @@
     - **Params**: triggerName - name of the trigger sent to the chip
 - `+ OnInteractionOverCellChanged(ICell prevCell, ICell currentCell, ICell underCell): void`
 - `+ OnInteractionUnderCellChanged(ICell underCell, ICell overCell): void`
-- `+ OnMovingStateChanged(Chip chip, bool isMoving): void`
+- `+ OnMovingStateChanged(IChip chip, bool isMoving): void`
 - `+ OnTap(): void`
     - **Purpose**: Called on the visual effect when the owner chip is tapped.
     - **Usage**: Called automatically by the Chip component's OnTap method to notify all active effects.
 - `+ SendTrigger(string triggerName, bool allowRepeat): void`
 - `+ SkipDestroy(): void`
-- `+ TryDestroyEffect(Chip chip, EffectDestroyingSettings settings, EffectDestroyingRuntimeData destroyingData): bool`
+- `+ TryDestroyEffect(IChip chip, EffectDestroyingSettings settings, EffectDestroyingRuntimeData destroyingData): bool`
 ---
 
 ## IEffectBlockingSettings
@@ -2890,7 +3000,7 @@
     - **Usage**: Validation for multi-cell chip placement
     - **Params**: cellPos - top-left position
     - size - area dimensions
-- `+ SetChipInCell(ICell cell, Chip chip): void`
+- `+ SetChipInCell(ICell cell, IChip chip): void`
     - **Purpose**: Assigns or removes a chip from a specific cell
     - **Usage**: Primary method for modifying chip placement on the grid
     - **Params**: cell - target cell
@@ -2933,7 +3043,7 @@
 > - **Usage**: Injected into components that need to spawn or relocate chips.
 > - **Notes**: Provides logic for nearest free cell search with spiral expansion.
 #### Methods
-- `+ FindFreeCellsForChips(Vector2Int parentPos, Vector2Int parentSize, IReadOnlyList<ChipData> chipsToPlace, Chip chipToIgnore, List`1& resultsBuffer, HashSet<ICell> cellsToExclude, HashSet<Chip> chipsToPotentiallyMove, bool onlyAround, HashSet<ICell> cellsToFree, int startIndex): bool`
+- `+ FindFreeCellsForChips(Vector2Int parentPos, Vector2Int parentSize, IReadOnlyList<ChipData> chipsToPlace, IChip chipToIgnore, List`1& resultsBuffer, HashSet<ICell> cellsToExclude, HashSet<IChip> chipsToPotentiallyMove, bool onlyAround, HashSet<ICell> cellsToFree, int startIndex): bool`
     - **Purpose**: Finds free cells for placing multiple chips atomically.
     - **Usage**: Call to find suitable cells for a list of chips, returning true only if all chips can be placed.
     - **Params**: parentPos - search origin
@@ -2947,7 +3057,7 @@
     - cellsToFree - optional external cells to consider freed despite existing chips
     - startIndex - starting index in chipsToPlace to allow slicing without copying.
     - **Returns**: True if all chips in the list from startIndex onward can be assigned free cells, false otherwise.
-- `+ FindNearestFreeCell(Vector2Int parentPos, Vector2Int parentSize, Vector2Int childChipSize, Chip chipToPlace, HashSet<ICell> cellsToExclude, HashSet<Chip> chipsToPotentiallyMove, bool onlyAround, IReadOnlyList<Vector2Int> priorityPositions, HashSet<ICell> cellsToFree): ICell`
+- `+ FindNearestFreeCell(Vector2Int parentPos, Vector2Int parentSize, Vector2Int childChipSize, IChip chipToPlace, HashSet<ICell> cellsToExclude, HashSet<IChip> chipsToPotentiallyMove, bool onlyAround, IReadOnlyList<Vector2Int> priorityPositions, HashSet<ICell> cellsToFree): ICell`
     - **Purpose**: Finds the nearest free cell for placing a chip.
     - **Usage**: Call to find a suitable cell for a chip, considering exclusions and movable chips.
     - **Params**: parentPos - search origin
@@ -3014,15 +3124,15 @@
 
 > - **Purpose**: Contract for dispatching core board-state transitions (chip created, removed, effect unlocked, space unavailable) to game systems and event listeners.
 > - **Usage**: Inject via VContainer
-> - call Raise* methods from ChipFactory, Chip, and gameplay services at appropriate lifecycle points. Subscribers may be C# delegates or event bridges.
+> - call Raise* methods from IChipFactory, IChip, and gameplay services at appropriate lifecycle points. Subscribers may be C# delegates or event bridges.
 > - **Notes**: Registered as Singleton in Merge2LifetimeScope and IsoMergeLifetimeScope. Fires C# events for chip lifecycle and interaction boundaries.
 #### Methods
-- `+ RaiseChipCreated(Chip chip, ICell cell): void`
-- `+ RaiseChipEffectUnlocked(Chip chip, int effectId): void`
-- `+ RaiseChipRemoved(Chip chip): void`
-- `+ RaiseChipTapped(Chip chip): void`
-- `+ RaiseNotEnoughSpace(Chip chip): void`
-- `+ RaiseNotEnoughSpaceForEvolution(Chip chip): void`
+- `+ RaiseChipCreated(IChip chip, ICell cell): void`
+- `+ RaiseChipEffectUnlocked(IChip chip, int effectId): void`
+- `+ RaiseChipRemoved(IChip chip): void`
+- `+ RaiseChipTapped(IChip chip): void`
+- `+ RaiseNotEnoughSpace(IChip chip): void`
+- `+ RaiseNotEnoughSpaceForEvolution(IChip chip): void`
 ---
 
 ## IMergeLifetimeScope
@@ -3096,8 +3206,8 @@
 - `+- Owners: HashSet<ISubEffectOwner>`
 - `+- SubEffects: ISubEffect[]`
 #### Methods
-- `+ ActivateByOwner(Chip chip, ISubEffectOwner owner): bool`
-- `+ DeactivateByOwner(Chip chip, ISubEffectOwner owner, bool force): void`
+- `+ ActivateByOwner(IChip chip, ISubEffectOwner owner): bool`
+- `+ DeactivateByOwner(IChip chip, ISubEffectOwner owner, bool force): void`
 ---
 
 ## MergeCamera
@@ -3126,22 +3236,22 @@
 
 > - **Purpose**: Dispatches core board-state transitions (chip created, removed, effect unlocked, space unavailable) to C# subscribers.
 > - **Usage**: Registered as Singleton via VContainer
-> - Raise* methods are called by ChipFactory (OnChipCreated), Chip.Destroy (OnChipRemoved), Chip.RemoveEffect (OnChipEffectUnlocked), GeneratorModule (OnNotEnoughSpace), and ChipEvolutionService (OnNotEnoughSpaceForEvolution).
+> - Raise* methods are called by IChipFactory (OnChipCreated), Chip.Destroy (OnChipRemoved), Chip.RemoveEffect (OnChipEffectUnlocked), GeneratorModule (OnNotEnoughSpace), and ChipEvolutionService (OnNotEnoughSpaceForEvolution).
 > - **Notes**: Fires only C# events. Unity Visual Scripting EventBus forwarding is handled by event bridge in MergeBase.VScripting assembly (compiled only when com.unity.visualscripting is installed).
 #### Fields
-- `- OnChipCreated: Action<Chip>`
-- `- OnChipEffectUnlocked: Action<Chip, int>`
-- `- OnChipRemoved: Action<Chip>`
-- `- OnChipTapped: Action<Chip>`
-- `- OnNotEnoughSpace: Action<Chip>`
-- `- OnNotEnoughSpaceForEvolution: Action<Chip>`
+- `- OnChipCreated: Action<IChip>`
+- `- OnChipEffectUnlocked: Action<IChip, int>`
+- `- OnChipRemoved: Action<IChip>`
+- `- OnChipTapped: Action<IChip>`
+- `- OnNotEnoughSpace: Action<IChip>`
+- `- OnNotEnoughSpaceForEvolution: Action<IChip>`
 #### Methods
-- `+ RaiseChipCreated(Chip chip, ICell cell): void`
-- `+ RaiseChipEffectUnlocked(Chip chip, int effectId): void`
-- `+ RaiseChipRemoved(Chip chip): void`
-- `+ RaiseChipTapped(Chip chip): void`
-- `+ RaiseNotEnoughSpace(Chip chip): void`
-- `+ RaiseNotEnoughSpaceForEvolution(Chip chip): void`
+- `+ RaiseChipCreated(IChip chip, ICell cell): void`
+- `+ RaiseChipEffectUnlocked(IChip chip, int effectId): void`
+- `+ RaiseChipRemoved(IChip chip): void`
+- `+ RaiseChipTapped(IChip chip): void`
+- `+ RaiseNotEnoughSpace(IChip chip): void`
+- `+ RaiseNotEnoughSpaceForEvolution(IChip chip): void`
 ---
 
 ## MergeHintDragFeedback
@@ -3153,14 +3263,14 @@
 #### Fields
 - `- chipCollections: IChipCollections`
 - `- hintCoroutine: Coroutine`
-- `- hintedChips: List<Chip>`
+- `- hintedChips: List<IChip>`
 - `- HintsPerFrame: int`
-- `- hintTargetChips: HashSet<Chip>`
+- `- hintTargetChips: HashSet<IChip>`
 #### Methods
-- `+ OnDragEndFeedback(Chip chip, DragInteractionResult interaction): void`
-- `+ OnDragFeedback(Chip chip, ICell prevCell, ICell newCell): void`
-- `+ OnDragStartFeedback(Chip chip): void`
-- `- ActivateHintsGradually(Chip chip): IEnumerator`
+- `+ OnDragEndFeedback(IChip chip, DragInteractionResult interaction): void`
+- `+ OnDragFeedback(IChip chip, ICell prevCell, ICell newCell): void`
+- `+ OnDragStartFeedback(IChip chip): void`
+- `- ActivateHintsGradually(IChip chip): IEnumerator`
     - **Purpose**: Gradually activates MergeHint effects on compatible targets gathered from chip modules and fillable containers to avoid FPS spikes.
     - **Usage**: Started as a coroutine from OnDragStartFeedback.
     - **Params**: chip - the chip being dragged
@@ -3180,7 +3290,7 @@
 - `- sharedPropertyBlock: MaterialPropertyBlock`
 - `- targetRenderer: Renderer`
 #### Methods
-- `+ Init(Chip chip, int effectId): void`
+- `+ Init(IChip chip, int effectId): void`
 - `~ UpdateMaterialScale(Vector2Int chipSize): void`
 ---
 
@@ -3191,9 +3301,9 @@
 > - **Usage**: Attach to the same GameObject as DraggableChipLogic. Automatically collected via IDragFeedback.
 > - **Notes**: Uses the target chip passed via OnDragEndFeedback when interaction is Full.
 #### Methods
-- `+ OnDragEndFeedback(Chip chip, DragInteractionResult interaction): void`
-- `+ OnDragFeedback(Chip chip, ICell prevCell, ICell newCell): void`
-- `+ OnDragStartFeedback(Chip chip): void`
+- `+ OnDragEndFeedback(IChip chip, DragInteractionResult interaction): void`
+- `+ OnDragFeedback(IChip chip, ICell prevCell, ICell newCell): void`
+- `+ OnDragStartFeedback(IChip chip): void`
 ---
 
 ## MergeLightEffect
@@ -3207,7 +3317,7 @@
 #### Fields
 - `++ Little: bool`
 #### Methods
-- `+ Activate(Chip chip): bool`
+- `+ Activate(IChip chip): bool`
 - `- Expecto.MergeBase.IEffect.get_gameObject(): GameObject`
 ---
 
@@ -3222,14 +3332,14 @@
 - `- cachedGridHeight: int`
 - `- cachedGridWidth: int`
 - `- fieldGrid: IFieldGrid`
-- `- neighbors: HashSet<Chip>`
+- `- neighbors: HashSet<IChip>`
 #### Methods
-- `+ FindChips(ICell cell, Vector2Int chipSize): HashSet<Chip>`
+- `+ FindChips(ICell cell, Vector2Int chipSize): HashSet<IChip>`
     - **Purpose**: Retrieves all unique neighboring chips around a specific cell, accounting for chip size
     - **Usage**: Call when you need to find all unique chip neighbors for a given position and size
     - **Params**: cell - the main cell of the chip
     - chipSize - the size (width, height) of the chip occupying the cell
-    - **Returns**: HashSet<Chip> containing all unique neighboring chips (no duplicates)
+    - **Returns**: HashSet<IChip> containing all unique neighboring chips (no duplicates)
     - empty set if no neighbors found
     - **Notes**: Optimized: Uses 4-border iteration to skip own-cell checking entirely
     - employs direct coordinates (int x, y) to eliminate Vector2Int allocations
@@ -3279,13 +3389,13 @@
 - `~ powerEffectCoroutine: Coroutine`
 - `~ waitTimeBeforePowerEffect: float`
 #### Methods
-- `+ Activate(Chip chip): bool`
+- `+ Activate(IChip chip): bool`
     - **Purpose**: Starts the highlight effect and initiates the periodic animation coroutine.
     - **Usage**: Called by Chip when activating effects
     - triggers the recurring PowerBooster animation via StartPowerEffect.
     - **Returns**: True if the effect was successfully activated.
     - **Notes**: Restarts powerEffectCoroutine to ensure periodic visual feedback begins immediately.
-- `+ Deactivate(Chip chip, bool force): void`
+- `+ Deactivate(IChip chip, bool force): void`
     - **Purpose**: Stops the highlight effect and cleans up the animation coroutine.
     - **Usage**: Called when deactivating effects
     - stops the repetitive powerEffectCoroutine.
@@ -3296,7 +3406,7 @@
     - **Params**: sourceCell - original cell
     - targetCell - result cell
 - `+ OnInteractionOverCellChanged(ICell sourceCell, ICell targetCell, ICell interactableCell): void`
-- `- <Activate>g__StartPowerEffect|6_0(Chip chip, float waitTime): IEnumerator`
+- `- <Activate>g__StartPowerEffect|6_0(IChip chip, float waitTime): IEnumerator`
 - `~ CreateHighlights(): void`
 - `~ Update(): void`
 ---
@@ -3311,7 +3421,7 @@
 #### Fields
 - `- changeJoinPointsCoroutine: Coroutine`
 - `- changeJoinPointsTime: float`
-- `- chipPowerBooster: Chip`
+- `- chipPowerBooster: IChip`
 - `- effectPowerDistance: float`
 - `~ effects: Dictionary<IPowerBoosterTarget, List<JoinEffectData>>`
 - `~ joinEffectPrefab: ParticleSystem`
@@ -3319,13 +3429,13 @@
 - `- minMaxEffectsForOneModifier: Vector2Int`
 - `- pendingWaitCoroutines: Dictionary<IPowerBoosterTarget, Coroutine>`
 #### Methods
-- `+ Deactivate(Chip chip, bool force): void`
+- `+ Deactivate(IChip chip, bool force): void`
     - **Purpose**: Stops all running join visuals and clears tracked modifier links.
     - **Usage**: Called when owning booster starts moving or effect is forcefully deactivated.
     - **Params**: chip - owning chip passed by effect lifecycle
     - force - optional force flag from IEffect contract
     - **Notes**: Stops coroutine, stops particles, schedules particle GameObject destruction using each particle lifetime, then clears state dictionary.
-- `+ Init(Chip chip, int effectId): void`
+- `+ Init(IChip chip, int effectId): void`
 - `+ OnJoin(IPowerBoosterTarget target): void`
     - **Purpose**: Registers a new target and creates one or more visual join effects for it.
     - **Usage**: Called when a booster starts affecting a target.
@@ -3388,7 +3498,7 @@
 - `+- BoostedTargets: HashSet<IPowerBoosterTarget>`
 - `+- Power: float`
 - `~ cellSubscriber: PowerBoosterCellSubscriber`
-- `- chip: Chip`
+- `- chip: IChip`
 - `~ chipPowerBoosterData: ChipPowerBoosterData`
 - `~ connectorCellsHighlightEffect: EffectRef`
 - `- data: ChipData`
@@ -3402,7 +3512,7 @@
     - **Params**: target - the target entity receiving this booster
     - reapply - if true, allows reapplying even if already present
 - `+ DestroyModule(): void`
-- `+ Init(Chip chip, ChipData data, ChipRuntimeData runtimeData): void`
+- `+ Init(IChip chip, ChipData data, ChipRuntimeData runtimeData): void`
     - **Purpose**: Initializes the power booster module with chip data and runtime state
     - **Usage**: Called during chip initialization
     - checks dependencies and registers highlight/join effects on the chip
@@ -3490,19 +3600,19 @@
 - `- shadowRenderer: SpriteRenderer`
 - `- shadowScalePerOneHeight: float`
 #### Methods
-- `+ Activate(Chip chip): bool`
+- `+ Activate(IChip chip): bool`
     - **Purpose**: Activates the shadow effect and starts tracking the owner chip's alpha
     - **Usage**: Called when activating the effect on the chip
     - initiates smooth alpha tracking
     - **Params**: chip - owner chip
     - **Returns**: Always returns true to indicate successful activation
-- `+ Deactivate(Chip chip, bool force): void`
+- `+ Deactivate(IChip chip, bool force): void`
     - **Purpose**: Deactivates the shadow effect, tracking alpha fade-out or instantly setting alpha to zero if forced
     - **Usage**: Called when deactivating the effect on the chip
     - sets alpha to 0 immediately when force is true, otherwise follows chip alpha fade-out
     - **Params**: chip - owner chip
     - force - whether to immediately set alpha to 0 without tracking
-- `+ Init(Chip chip, int effectId): void`
+- `+ Init(IChip chip, int effectId): void`
     - **Purpose**: Initializes the shadow effect and records baseline transform values
     - **Usage**: Called by Chip during effect initialization
     - registers with base effect lifecycle
@@ -3517,7 +3627,7 @@
     - **Usage**: Implements IShadowEffect.OnHeightChanged
     - modifies localPosition based on shadowOffsetPerOneHeight and localScale based on shadowScalePerOneHeight
     - **Params**: height - the current height value of the chip
-- `+ OnMovingStateChanged(Chip chip, bool isMoving): void`
+- `+ OnMovingStateChanged(IChip chip, bool isMoving): void`
     - **Purpose**: Reacts to chip movement by delegating to base effect movement handling
     - **Usage**: Called by Chip.NotifyEffectsOnMovingStateChanged when movement starts or stops
     - **Params**: chip - owner chip

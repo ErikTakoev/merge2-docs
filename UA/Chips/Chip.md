@@ -2,14 +2,14 @@
 
 [← На Головну](../Main.md)
 
-Базовий клас `Chip` є візуальним представленням та компонентом взаємодії для об'єктів на ігровому полі. Він відповідає за відображення стану, ефектів та обробку Unity подій (Input).
+Інтерфейс [`IChip`](../../../Core/Scripts/Chips/Interfaces/IChip.cs) та базовий клас `Chip` є контрактом і візуальним представленням / компонентом взаємодії для об'єктів на ігровому полі. Вони відповідають за відображення стану, ефектів та обробку Unity подій (Input).
 
 Сама логіка злиття (Merge) та переміщення винесена у відповідні логічні класи.
 
 ## Architecture and Responsibility
 
-### 1. `Chip.cs` (Base Class)
-Клас `Chip` є візуальним представленням та базовим компонентом.
+### 1. `IChip` & `Chip.cs` (Base Contract & Component)
+Клас `Chip` реалізує інтерфейс [`IChip`](../../../Core/Scripts/Chips/Interfaces/IChip.cs) (включно з `IsDestroyed` для безпечної перевірки стану знищеного Unity-об'єкта) і є візуальним представленням та базовим компонентом, а спавн виконується через контракт [`IChipFactory`](../../../Core/Scripts/Chips/Interfaces/IChipFactory.cs) (`ChipFactory`). Тригери аніматора винесені в окремий enum [`ChipAnimatorTrigger`](../../../Core/Scripts/Chips/ChipAnimatorTrigger.cs).
 - **Data (Configuration - `ChipData`)**: Зберігає посилання на `ChipData`, який містить налаштування:
   - **PrefabLink**: Посилання на префаб фішки.
   - **Size**: Розмір фішки в клітинках (Vector2Int).
@@ -86,12 +86,12 @@
   - `HandleDestroyingEffects()` перевіряє `BlockingState.CanDestroyEffects` (якщо `false`, руйнування блокується), після чого інкрементує `NeighboringMergeCount` і викликає `TryDestroyEffect`.
   - `RemoveEffect(int effectId)` деактивує ефект, видаляє з словника та `EffectEnables`, прибирає блок з `BlockingState`, обирає наступний пріоритетний ефект, і оновлює візуал.
 - Процес знищення чіпа підтримує анімації руйнування та є двохетапним:
-  - **`Destroy(ICell mainCell, bool force, AnimatorTrigger destroyTrigger = AnimatorTrigger.Destroy)`**: Ініціює процес знищення.
+  - **`Destroy(ICell mainCell, bool force, ChipAnimatorTrigger destroyTrigger = ChipAnimatorTrigger.Destroy)`**: Ініціює процес знищення.
     1. Перевіряє, чи чіп уже знищується (`IsDestroying`).
     2. Очищує occupancy в `FieldGrid` та `ChipCollections`.
     3. Викликає `ICellSubscriber.OnChipDestroy(mainCell)`.
     4. Якщо `force` є істиною або відсутній `Animator`, викликає `FinishDestroy()` негайно.
-    5. Інакше деактивує активні ефекти через `DeactivateAllEffects()` та надсилає вказаний тригер аніматора `destroyTrigger` (наприклад, `AnimatorTrigger.Destroy` чи `AnimatorTrigger.TapEvolutionDestroy`).
+    5. Інакше деактивує активні ефекти через `DeactivateAllEffects()` та надсилає вказаний тригер аніматора `destroyTrigger` (наприклад, `ChipAnimatorTrigger.Destroy` чи `ChipAnimatorTrigger.TapEvolutionDestroy`).
   - **`FinishDestroy()`**: Завершує руйнування об'єкта. Може бути викликаний безпосередньо з `Destroy`, або через Unity Animation Event наприкінці анімації руйнування.
     1. Зупиняє активну корутину підйому через `LiftController.StopLiftCoroutine()`.
     2. Викликає `module.DestroyModule()` для кожного зареєстрованого модуля.
@@ -119,14 +119,14 @@
 
 ### Lifecycle Delegation to Modules
 Клас `Chip` під час `Init` кешує всі компоненти `IChipModule` на своєму GameObject (`modules = GetComponents<IChipModule>()`), надає до них доступ через `GetModules()` і делегує їм виклики у ключових точках життєвого циклу:
-- **`Init`**: Ініціалізація кожного модуля з передачею посилань на `Chip`, `ChipData` та `ChipRuntimeData`.
+- **`Init`**: Ініціалізація кожного модуля з передачею посилань на `IChip`, `ChipData` та `ChipRuntimeData`.
 - **`InitRuntimeData`**: Реєстрація спеціалізованих даних стану в модулях.
 - **`OnTap`**: Передача події тапу користувача.
 - **`OnDragStart`, `OnDrag`, `OnDragEnd`**: Передача подій перетягування.
 - **`OnChangedCell`**: Передача подій зміни поточної клітинки на полі.
 - **`CanInteract(sourceCell, targetCell)`**: Опитує підключені модулі у порядку компонентів; повертає `true`, якщо хоча б один модуль може обробити взаємодію.
 - **`OnInteract(sourceCell, targetCell, out result)`**: Виконує взаємодію через перший модуль у порядку компонентів, для якого `CanInteract` та `OnInteract` повертають `true`.
-- **`CollectHintTargets(collections, targets)`**: Збирає сумісні цільові фішки поля з усіх підключених модулів для підсвітки підказок (`MergeHintDragFeedback`).
+- **`CollectHintTargets(collections, targets)`**: Збирає сумісні цільові фішки поля (`ICollection<IChip>`) з усіх підключених модулів для підсвітки підказок (`MergeHintDragFeedback`).
 - **`CanFinishDestroy`**: Перевірка готовності модулів до завершення знищення чіпа. Якщо хоча б один модуль повертає `false`, `FinishDestroy` відкладається (`isFinishDestroyPending = true`). При `force: true` перевірка пропускається.
 - **`FinishDestroy`**: Очищення ресурсів модуля перед повним видаленням GameObject чіпа (метод `DestroyModule`).
 

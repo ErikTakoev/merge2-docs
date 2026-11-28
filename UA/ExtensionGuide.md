@@ -43,7 +43,7 @@ protected override void Configure(IContainerBuilder builder)
     builder.RegisterComponentInHierarchy<MergeCamera>().As<IMergeCamera>().AsSelf();
 
     // Pure C# services (singletons)
-    builder.Register<ChipFactory>(Lifetime.Singleton);
+    builder.Register<ChipFactory>(Lifetime.Singleton).As<IChipFactory>().AsSelf();
     builder.Register<ChipMovingLogic>(Lifetime.Singleton).As<IChipMovingLogic>();
     builder.Register<FreeCellFinder>(Lifetime.Singleton).As<IFreeCellFinder>();
     builder.Register<ChipFlyAnimation>(Lifetime.Transient).As<IChipFlyAnimation>();
@@ -65,6 +65,7 @@ protected override void Configure(IContainerBuilder builder)
 | `IFreeCellFinder` | `FreeCellFinder` | Пошук найближчої вільної комірки (спіральний алгоритм) |
 | `IChipFlyAnimation` | `ChipFlyAnimation` | Анімація "польоту" чіпа до цільової позиції |
 | `IChipEvolutionService` | `ChipEvolutionService` | Валідація простору, релокація сусідів і спавн фішок при еволюції та злитті |
+| `IChipFactory` | `ChipFactory` | Створення, ініціалізація та розміщення екземплярів `IChip` на ігровому полі |
 | `IChipModule` | `Merge2Module`, `ContainerModule`, `GeneratorModule`, `PowerBoosterModule` | Модульні компоненти фішки: життєвий цикл, тапи, перетягування та drag-and-drop взаємодії (`CanInteract`, `OnInteract`, `CollectHintTargets`) |
 
 ### Recommended Approach: Creating Custom LifetimeScope
@@ -102,7 +103,7 @@ public class MyGameLifetimeScope : LifetimeScope, IMergeLifetimeScope
         _ = builder.RegisterComponentInHierarchy<CellObserverManager>().AsSelf();
 
         _ = builder.Register<MergeEventHandler>(Lifetime.Singleton).As<IMergeEventHandler>();
-        _ = builder.Register<ChipFactory>(Lifetime.Singleton);
+        _ = builder.Register<ChipFactory>(Lifetime.Singleton).As<IChipFactory>().AsSelf();
         _ = builder.Register<FreeCellFinder>(Lifetime.Singleton).As<IFreeCellFinder>();
         _ = builder.Register<ChipFlyAnimation>(Lifetime.Transient).As<IChipFlyAnimation>();
         _ = builder.Register<NeighborChipFinder>(Lifetime.Singleton).As<IChipFinder>();
@@ -129,7 +130,7 @@ public class MyGameLifetimeScope : LifetimeScope, IMergeLifetimeScope
 > Аналогічно до `MergeClassicLifetimeScope`, рекомендується створити **власний клас ініціалізатора** замість зміни `MergeClassicInitializer`. Скопіюйте його як базу та розширюйте за потребою.
 
 `MergeClassicInitializer` — це **Entry Point** (точка входу), зареєстрований через `builder.RegisterEntryPoint<MergeClassicInitializer>()`. Він реалізує `VContainer.Unity.IInitializable` і автоматично викликається при старті гри. Його задачі:
-- Ініціалізація системи вводу (`InputManager`) та `ChipFactory`.
+- Ініціалізація системи вводу (`InputManager`) та `IChipFactory`.
 - Підключення подій вводу (`OnTap`, `OnDrag`, тощо) до `IFieldEventHandler`.
 - Створення ігрового поля (`CreateField<Cell>()`), візуального поля, VScripting, завантаження початкових фішок та налаштування камери.
 
@@ -137,7 +138,7 @@ public class MyGameLifetimeScope : LifetimeScope, IMergeLifetimeScope
 public class MyGameInitializer : VContainer.Unity.IInitializable
 {
     [Inject] private readonly InputManager inputManager;
-    [Inject] private readonly ChipFactory chipFactory;
+    [Inject] private readonly IChipFactory chipFactory;
     [Inject] private readonly IObjectResolver resolver;
     [Inject] private readonly IFieldEventHandler field;
     [Inject] private readonly IFieldGrid fieldGrid;
@@ -220,7 +221,7 @@ builder.RegisterEntryPoint<MyGameInitializer>();
            return false;
        }
 
-       public void CollectHintTargets(IChipCollections collections, ICollection<Chip> targets)
+       public void CollectHintTargets(IChipCollections collections, ICollection<IChip> targets)
        {
            // Опціонально: додати сумісні цілі для підсвітки MergeHint при старті перетягування
        }
@@ -368,20 +369,20 @@ public class MyCustomEffect : Effect
     // Власні serialized поля
     [SerializeField] private Color glowColor;
     
-    public override void Activate(Chip chip)
+    public override void Activate(IChip chip)
     {
         base.Activate(chip); // Відправляє тригер "Activate" якщо sendAnimatorTrigger = true
         // Додаткова логіка
     }
     
-    public override void Deactivate(Chip chip, bool force = false)
+    public override void Deactivate(IChip chip, bool force = false)
     {
         base.Deactivate(chip, force);
         // Додаткова логіка
     }
     
     // Реакція на зміну комірки під час drag
-    public override void OnInteractionOverCellChanged(Cell prevCell, Cell currentCell, Cell underCell)
+    public override void OnInteractionOverCellChanged(ICell prevCell, ICell currentCell, ICell underCell)
     {
         // Оновити візуал
     }
@@ -400,15 +401,15 @@ public class MyPureEffect : MonoBehaviour, IEffect
     public EffectBlockingSettings BlockingSettings => null;
     public EffectDestroyingSettings DestroyingSettings => null;
 
-    public void Init(Chip chip, int effectHash) { }
-    public bool Activate(Chip chip) => true;
-    public void Deactivate(Chip chip, bool force = false) { }
+    public void Init(IChip chip, int effectHash) { }
+    public bool Activate(IChip chip) => true;
+    public void Deactivate(IChip chip, bool force = false) { }
     public void SendTrigger(string triggerName, bool allowRepeat = false) { }
-    public void OnChangedCell(Cell sourceCell, Cell targetCell) { }
-    public void OnInteractionOverCellChanged(Cell prevCell, Cell currentCell, Cell underCell) { }
-    public void OnInteractionUnderCellChanged(Cell underCell, Cell overCell) { }
-    public void OnMovingStateChanged(Chip chip, bool isMoving) { }
-    public bool TryDestroyEffect(Chip chip, EffectDestroyingSettings settings, EffectDestroyingRuntimeData destroyingData) => false;
+    public void OnChangedCell(ICell sourceCell, ICell targetCell) { }
+    public void OnInteractionOverCellChanged(ICell prevCell, ICell currentCell, ICell underCell) { }
+    public void OnInteractionUnderCellChanged(ICell underCell, ICell overCell) { }
+    public void OnMovingStateChanged(IChip chip, bool isMoving) { }
+    public bool TryDestroyEffect(IChip chip, EffectDestroyingSettings settings, EffectDestroyingRuntimeData destroyingData) => false;
 }
 ```
 

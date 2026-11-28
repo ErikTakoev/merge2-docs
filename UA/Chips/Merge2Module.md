@@ -18,7 +18,7 @@
   - `IChipEvolutionService`: Сервіс валідації простору, планування релокацій сусідів, знищення цільової фішки, спавну результатів та підтвердження провайдера.
   - `IFieldGrid`: Отримання клітинок перетягуваної фішки для формування `cellsToFreeBuffer`.
 - **Налаштування (`evolutionSettings`)**: Серіалізована структура `EvolutionExecutionSettings` (публічно доступна через `EvolutionSettings`), згрупована у три блоки:
-  - `Triggers`: `DestroyTrigger = Chip.AnimatorTrigger.Destroy`, `EmptyDestroyTrigger = Chip.AnimatorTrigger.Destroy`, `SpawnTrigger = Chip.AnimatorTrigger.Merge`, `GrowTrigger = Chip.AnimatorTrigger.MergeGrow`, `MultiSpawnTrigger = Chip.AnimatorTrigger.Generate`
+  - `Triggers`: `DestroyTrigger = ChipAnimatorTrigger.Destroy`, `EmptyDestroyTrigger = ChipAnimatorTrigger.Destroy`, `SpawnTrigger = ChipAnimatorTrigger.Merge`, `GrowTrigger = ChipAnimatorTrigger.MergeGrow`, `MultiSpawnTrigger = ChipAnimatorTrigger.Generate`
   - `SpawnFlight`: `KeepPrimaryChipInPlace = true` (основна результуюча фішка залишається у цільовій позиції, тоді як додаткові летять із `MultiChipFlightSettings = ChipFlightSettings.ChipRelocate`)
   - `Behavior`: `PlayMergeLight = false` (підсвітка результату керується через `MergeLightDragFeedback` на `DragInteractionResult.Full`), `ForceDestroyOnEmpty = false`, `NotifyNotEnoughSpace = true`
 

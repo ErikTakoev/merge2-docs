@@ -34,7 +34,7 @@
 
 ### 1.2. `ContainerCollectionHandler.cs` (Collections)
 Клас `ContainerCollectionHandler` реалізує `IChipCollectionHandler`, `IInitializable` та `IDisposable`, інкапсулюючи індекс заповнюваних контейнерів у збірці `MergeBase.Container`:
-- Підтримує словник `FillableChipsByData` (`Dictionary<ChipData, List<Chip>>`), де ключ — `ChipData` необхідної фішки, а значення — список активних контейнерів із незаблокованими клітинками та `BlockingState.CanBeFilled == true`.
+- Підтримує словник `FillableChipsByData` (`Dictionary<ChipData, List<IChip>>`), де ключ — `ChipData` необхідної фішки, а значення — список активних контейнерів із незаблокованими клітинками та `BlockingState.CanBeFilled == true`.
 - При ініціалізації реєструє себе як обробник життєвого циклу (`chipCollections.RegisterHandler(this)`) та реєструє словник під ключем `ChipCollectionType.Fillable` (`chipCollections.RegisterCollection(ChipCollectionType.Fillable, fillableChipsByData)`).
 - При `Dispose()` відписує колекцію та обробник від `IChipCollections`.
 - Через `OnContainerRequirementsChanged(ContainerModule, ChipData)` точково видаляє контейнер із ключа виконаної вимоги без перебирання всього словника.
@@ -48,10 +48,10 @@
 
 ## Key Methods (`ContainerModule.cs`)
 
-### `IsChipCompatible(Chip chip)`
+### `IsChipCompatible(IChip chip)`
 Перевіряє, чи відповідає `Data` фішки (прямим посиланням `RequiredChip == data`) хоча б одній із активних вимог у `containerRuntimeData.containers`. Не змінює стан.
 
-### `TryAddChip(Chip chip)`
+### `TryAddChip(IChip chip)`
 Основний метод додавання фішки:
 1. Знаходить відповідну вимогу в словнику `containers` за прямим збігом `RequiredChip == chip.Data`.
 2. Якщо лічильник досягає необхідної кількості:

@@ -8,7 +8,7 @@
 ## Dependency Injection (VContainer)
 Ми використовуємо **VContainer** для керування залежностями.
 - **LifetimeScope**: `MergeClassicLifetimeScope` та `IsoMergeLifetimeScope` реалізують інтерфейс `IMergeLifetimeScope` і є точками конфігурації для відповідних сцен MergeClassic та IsoMerge. Тут реєструються дані рівня (`FieldData`, `ChipDataCollection`), а також визначається тип клітинки (`CellType`). `FieldData` може бути призначено динамічно (наприклад, у тестах).
-- **Initialization**: `MergeClassicInitializer` та `IsoMergeInitializer` виступають як Entry Point. Вони отримують через конструктор ключові інтерфейси (`IFieldGrid`, `IFieldEventHandler`, `ChipFactory`, `IInputManager`) та ініціалізують поле через послідовність викликів `IFieldInitializeCommand` (`CreateField<Cell>()` або `CreateField<IsoCell>()`, `lockedAreaManager.Initialize()`, `CreateLevelVisual()`, `CreateVScripting()`, `LoadChips()`, `InitCamera()`).
+- **Initialization**: `MergeClassicInitializer` та `IsoMergeInitializer` виступають як Entry Point. Вони отримують через конструктор ключові інтерфейси (`IFieldGrid`, `IFieldEventHandler`, `IChipFactory`, `IInputManager`) та ініціалізують поле через послідовність викликів `IFieldInitializeCommand` (`CreateField<Cell>()` або `CreateField<IsoCell>()`, `lockedAreaManager.Initialize()`, `CreateLevelVisual()`, `CreateVScripting()`, `LoadChips()`, `InitCamera()`).
 - **Component Injection**: Всі ігрові сервіси та логічні класи отримують залежності через `[Inject]` або конструктор.
 
 ## Core Interfaces & Implementations
@@ -86,13 +86,20 @@
   - **Призначення**: Контракт для модулів фішок, швидкість роботи яких може бути посилена через `PowerBoosterModule`.
   - **Відповідальність**: Зберігання набору активних бустерів, реалізація apply/remove впливу, надання `JoinPoints` для join-візуалізації, експорт `BlockingState` для перевірки `CanReceiveModifiers`, та `NotifyEffectRemoved(int)` для сповіщення бустерів про зміни блокуючих ефектів.
 
+- **`IChip`** -> `Chip`
+  - **Призначення**: Контракт екземпляра фішки на ігровому полі.
+  - **Відповідальність**: Надає доступ до даних (`Data`, `RuntimeData`), модулів (`GetModule<T>`), ефектів, взаємодій (`OnTap`, `OnDrag*`, `CanInteract`, `OnInteract`), блокувань (`BlockingState`), анімації (`SendTrigger(ChipAnimatorTrigger)`), стандартних `MonoBehaviour`-посилань (`transform`, `gameObject`, `name`, `GetComponent`, `TryGetComponent`) та `IsDestroyed`.
+
+- **`IChipFactory`** -> `ChipFactory`
+  - **Призначення**: Контракт фабрики спавну й початкового налаштування фішок на полі.
+
 - **`IChipFinder`** -> `NeighborChipFinder`
   - **Призначення**: Пошук сусідніх чіпів навколо клітинки з урахуванням розміру чіпа.
-  - **Відповідальність**: Allocation-free ітерація по 4 границях bounding box чіпа, збір унікальних сусідів через `HashSet<Chip>`. Використовується `DraggableChipLogic` для `NotifyNeighborsOfInteraction`.
+  - **Відповідальність**: Allocation-free ітерація по 4 границях bounding box чіпа, збір унікальних сусідів через `HashSet<IChip>`. Використовується `DraggableChipLogic` для `NotifyNeighborsOfInteraction`.
 
 - **`IChipLiftController`** -> `ChipLiftController`
   - **Призначення**: Керування висотою підйому фішки (Lift Height) над полем.
-  - **Відповідальність**: Запуск та зупинка корутин плавного підйому та опускання фішки, збереження поточного значення висоти та оновлення ефекту тіні (`IShadowEffect`). Використовується в `Chip`, `Cell` та `DraggableChipLogic`.
+  - **Відповідальність**: Запуск та зупинка корутин плавного підйому та опускання фішки, збереження поточного значення висоти та оновлення ефекту тіні (`IShadowEffect`). Використовується в `IChip`/`Chip`, `ICell`/`Cell` та `DraggableChipLogic`.
 
 ### Camera & Visual Field
 - **`IMergeCamera`** -> `MergeCamera` (2D) / `IsoMergeCamera` (Isometric)

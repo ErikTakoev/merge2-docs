@@ -20,11 +20,11 @@
 - **Вхідні дані (Input)**:
   - **Manual**: Обробляє `OnTap` через делегування подій з `Chip` (перевіряє стан блокування `BlockingState.CanBeTaped` та `BlockingState.CanGenerate`).
   - **Auto**: Підписується на `field.OnChangeField`, щоб автоматично спавнити при появі вільного місця (перевіряє `BlockingState.CanGenerate`).
-- **Ініціалізація даних**: У `Init(Chip, ChipData, ChipRuntimeData)` читає конфігурацію через `data.GetModuleData<ChipGeneratorData>()`. Якщо `ChipGeneratorData` відсутній, логіка генератора не запускається. Ініціалізує провайдери через `generatorData.GenerationProvider?.Init()` та `generatorData.EvolutionProvider?.Init()`.
+- **Ініціалізація даних**: У `Init(IChip, ChipData, ChipRuntimeData)` читає конфігурацію через `data.GetModuleData<ChipGeneratorData>()`. Якщо `ChipGeneratorData` відсутній, логіка генератора не запускається. Ініціалізує провайдери через `generatorData.GenerationProvider?.Init()` та `generatorData.EvolutionProvider?.Init()`.
 - **Update Loop**: У методі `Update` перевіряє стан блокування чіпа (`chip.BlockingState.CanCharge`). Якщо зарядка заблокована, процес заряджання зупиняється; якщо дозволена і генератор розряджений, таймер `ChargingTimeLeft` інкрементується з урахуванням множника швидкості `powerMultiplier`.
 - **Залежності**:
   - `IFreeCellFinder`: Логіка атомарного пошуку вільних клітинок (`FindFreeCellsForChips`).
-  - `ChipFactory`: Фабрика для створення нових об'єктів.
+  - `IChipFactory`: Фабрика для створення нових об'єктів.
   - `ChipDataCollection`: Колекція для резолву `ChipData` за ідентифікатором `ChipId`.
   - `IChipEvolutionService`: Сервіс для валідації та виконання еволюції після вичерпання зарядів/перезарядок.
   - `IMergeEventHandler`: Для сповіщень про нестачу вільного місця.
