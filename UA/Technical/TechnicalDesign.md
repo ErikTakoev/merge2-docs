@@ -106,7 +106,7 @@
 ### Event System
 - **`IMergeEventHandler`** -> `MergeEventHandler`
   - **Призначення**: Контракт для передачі подій життєвого циклу чіпів та поля.
-  - **Відповідальність**: Трансляція життєвого циклу чіпів (створення чіпа, знищення, зняття блокуючого ефекту, відсутність вільного місця для генерації `OnNotEnoughSpace` та для еволюції `OnNotEnoughSpaceForEvolution`) у C# події. Виступає сполучною ланкою між ядром Merge та іншими системами (трансляція у події Unity Visual Scripting EventBus винесена в окремий адаптер `VScriptingScenarioEventBridge` в збірці `MergeCommon.TutorialScenario.VScripting`). Розблокування зон транслюється окремо через `ILockedAreaManager.OnAreaUnlocked` у збірці `MergeCommon.LockedArea.VScripting`.
+  - **Відповідальність**: Трансляція життєвого циклу чіпів (створення чіпа, знищення, зняття блокуючого ефекту, відсутність вільного місця для генерації `OnNotEnoughSpace` та для еволюції `OnNotEnoughSpaceForEvolution`) у C# події. Виступає сполучною ланкою між ядром Merge та іншими системами (трансляція у події Unity Visual Scripting EventBus винесена в окремий адаптер `VScriptingEventBridge` в збірці `MergeCommon.VScripting`). Розблокування зон транслюється окремо через `ILockedAreaManager.OnAreaUnlocked` у збірці `MergeCommon.LockedArea.VScripting`.
 
 ## Visual Effects System
 Візуальні ефекти для фішок реалізовані через систему інтерфейсів для гнучкості та розділення логіки.

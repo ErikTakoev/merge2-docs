@@ -249,8 +249,8 @@
 - **Мета**: Перевіряє повний життєвий цикл роботи `ChipMaterialEffect` у зв'язці з `ChipMaterialController`.
 - **Сценарій**: Створює тестовий ефект матеріалу. Перевіряє реєстрацію матеріалу під час `Init`, застосування матеріалу ефекту при активації, встановлення шейдерних параметрів через `SetPropertyFloat`, скидання блоку через `ClearPropertyBlock` та відновлення базового матеріалу при деактивації.
 
-### ScenarioEventTests
-Тести сюжетних сценаріїв та івентів розблокування зон ([Scenario System](../../../../MergeCommon/Docs/UA/Features/Scenario.md), [Locked Areas](../../../../MergeCommon/Docs/UA/Features/LockedAreas.md)). Розташовані в збірці `MergeCommon.TutorialScenario.Tests` (`Assets/Expecto/MergeCommon/TutorialScenario/Tests/ScenarioEventTests.cs`).
+### VScriptingEventTests
+Тести сюжетних сценаріїв та івентів розблокування зон ([Scenario System](../../../../MergeCommon/Docs/UA/Features/Scenario.md), [Locked Areas](../../../../MergeCommon/Docs/UA/Features/LockedAreas.md)). Розташовані в збірці `MergeCommon.VScripting.Tests` (`Assets/Expecto/MergeCommon/Features/VScripting/Tests/VScriptingEventTests.cs`).
 
 #### UnlockArea_Secateur_UnlocksArea
 - **Мета**: Перевіряє, що натискання (тап) на `Secateur_1` у контексті сценарію подій знищує фішку, очікує підтвердження на екрані (`SimulateScreenTap`) та розблоковує Area 1.

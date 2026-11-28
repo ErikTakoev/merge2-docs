@@ -2238,7 +2238,7 @@
 - `+ CreateVScripting(): void`
     - **Purpose**: Creates the VScripting field prefab if present in FieldData.
     - **Usage**: Called during initialization after visual field setup.
-    - **Notes**: Instantiates ScenarioFieldData.VScriptingField under field parent and sets position/rotation to zero.
+    - **Notes**: Instantiates VScriptingFieldData.VScriptingField under field parent and sets position/rotation to zero.
 - `+ GetFieldData(): FieldData`
     - **Purpose**: Returns the current FieldData used by this field.
     - **Usage**: Used in tests to access ChipDataCollection and other field configurations.
