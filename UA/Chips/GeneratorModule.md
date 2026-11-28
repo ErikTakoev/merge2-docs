@@ -6,12 +6,12 @@
 
 Модуль розміщено у папці `ChipModules/Generator/` під простором імен `Expecto.MergeBase.Generator` та окремою збіркою `MergeBase.Generator` (`defineConstraints: ["MERGE_BASE_GENERATOR"]`), а інспекторний `ChipGenerationProviderDrawer` — у збірці `MergeBase.Generator.Editor`.
 
-`GeneratorModule` також реалізує інтерфейс `IPowerBoosterTarget`, що дозволяє прискорювати генерацію сусідніми бустерами.
+`GeneratorModule` також реалізує інтерфейс `IPowerBoosterTarget` у partial-файлі [GeneratorModule.PowerBooster.cs](../../../ChipModules/Generator/Scripts/GeneratorModule.PowerBooster.cs) під дефайном `#if MERGE_BASE_POWER_BOOSTER` (збірка `MergeBase.Generator` посилається на `MergeBase.PowerBooster`), що дозволяє прискорювати генерацію сусідніми бустерами.
 
 ## Architecture and Responsibility
 
 ### 1. `GeneratorModule.cs` (Main Component)
-Клас `GeneratorModule` керує життєвим циклом генератора на чіпі, реалізуючи інтерфейси `IChipModule` та `IPowerBoosterTarget`. Помічений атрибутом `[RequireModuleData(typeof(ChipGeneratorData))]`.
+Клас `GeneratorModule` (partial-клас) керує життєвим циклом генератора на чіпі, реалізуючи інтерфейс `IChipModule` (та `IPowerBoosterTarget` у `GeneratorModule.PowerBooster.cs` при активному `MERGE_BASE_POWER_BOOSTER`). Помічений атрибутом `[RequireModuleData(typeof(ChipGeneratorData))]`.
 - **Властивості та конфігурація**:
   - `rechargeEffect` (`ChargingEffectRef`): Ефект індикації перезарядки.
   - `chargedEffect` (`EffectRef`): Ефект готовності генератора.

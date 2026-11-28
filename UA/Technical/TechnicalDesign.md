@@ -82,8 +82,8 @@
   - **Призначення**: Комплексна логіка переміщення та позиціювання з релокацією.
   - **Відповідальність**: Валідація переміщень, обробка колізій, обмеження координат у межах сітки (`ClampCellToField`), підбір найближчої позиції з мінімальною кількістю релокацій сусідів (`TryResolveCellPosition`) та виконання переміщень. Метод валідації `CanChipMoving` підтримує параметр ліміту релокацій (`maxRelocations`) для раннього відсікання зайвих перевірок, набір заборонених клітинок `cellsToExclude` і використовує перевикористовувані внутрішні буфери (повертаючи `null`, коли релокації не потрібні). Методи переміщення (`ChipMoving`, `ChipsRelocate`) приймають `IReadOnlyList<ChipMoveAction>` та `ChipFlightSettings` для налаштування траєкторії і тривалості польоту фішок.
 
-- **`IPowerBoosterTarget`** -> `GeneratorModule`, `WaitEvolutionModule`
-  - **Призначення**: Контракт для модулів фішок, швидкість роботи яких може бути посилена через `PowerBoosterModule`.
+- **`IPowerBoosterTarget`** -> `GeneratorModule`, `WaitEvolutionModule` (через partial-реалізації під дефайном `MERGE_BASE_POWER_BOOSTER`)
+  - **Призначення**: Контракт для модулів фішок, швидкість роботи яких може бути посилена через `PowerBoosterModule` (збірка `MergeBase.PowerBooster`, простір імен `Expecto.MergeBase.PowerBooster`).
   - **Відповідальність**: Зберігання набору активних бустерів, реалізація apply/remove впливу, надання `JoinPoints` для join-візуалізації, експорт `BlockingState` для перевірки `CanReceiveModifiers`, та `NotifyEffectRemoved(int)` для сповіщення бустерів про зміни блокуючих ефектів.
 
 - **`IChip`** -> `Chip`

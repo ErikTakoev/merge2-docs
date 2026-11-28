@@ -2,7 +2,9 @@
 
 [← На Головну](../Main.md)
 
-Чіп-підсилювач (Power Booster) — логіка підсилення сусідніх чіпів тепер реалізована за допомогою модульного компонента [PowerBoosterModule](../../../Core/Scripts/Chips/PowerBoosterModule.cs), який прикріплюється до GameObject базової фішки `Chip`. Наприклад, він прискорює зарядку генераторів (модулів `GeneratorModule`), що знаходяться поруч.
+Чіп-підсилювач (Power Booster) — логіка підсилення сусідніх чіпів реалізована за допомогою модульного компонента [PowerBoosterModule](../../../ChipModules/PowerBooster/Scripts/PowerBoosterModule.cs), який прикріплюється до GameObject базової фішки `Chip`. Наприклад, він прискорює зарядку генераторів (модулів `GeneratorModule`), що знаходяться поруч.
+
+Модуль розміщено у папці `ChipModules/PowerBooster/` під простором імен `Expecto.MergeBase.PowerBooster` та окремою збіркою `MergeBase.PowerBooster` (`defineConstraints: ["MERGE_BASE_POWER_BOOSTER"]`).
 
 ## Architecture and Responsibility
 
@@ -35,12 +37,12 @@
 - **`NotifyEffectRemoved(int effectId)`**: Сповіщає всі активні бустери про видалення ефекту. Викликається з `RemoveEffect` цілі (або `OnEffectRemoved` її модулів), щоб бустери могли reapply, якщо `CanReceiveModifiers` став `true`.
 
 ### 4. `IPowerBoosterTarget` Implementations (`GeneratorModule` & `WaitEvolutionModule`)
-Інтерфейс `IPowerBoosterTarget` реалізується безпосередньо модулями, швидкість роботи яких може масштабуватися бустерами ([GeneratorModule.cs](../../../ChipModules/Generator/Scripts/GeneratorModule.cs) та [WaitEvolutionModule.cs](../../../../MergeCommon/WaitEvolution/Scripts/WaitEvolutionModule.cs)). Деталі другого модуля див. у [WaitEvolutionModule.md](../../../../MergeCommon/Docs/UA/Chips/WaitEvolutionModule.md).
+Інтерфейс `IPowerBoosterTarget` реалізується через окремі `partial`-файли модулями, швидкість роботи яких може масштабуватися бустерами: [GeneratorModule.PowerBooster.cs](../../../ChipModules/Generator/Scripts/GeneratorModule.PowerBooster.cs) та [WaitEvolutionModule.PowerBooster.cs](../../../../MergeCommon/ChipModules/WaitEvolution/Scripts/WaitEvolutionModule.PowerBooster.cs) (обидва під умовним дефайном `#if MERGE_BASE_POWER_BOOSTER`). Деталі другого модуля див. у [WaitEvolutionModule.md](../../../../MergeCommon/Docs/UA/Chips/WaitEvolutionModule.md).
 - **`powerMultiplier`** (`float`): Runtime-множник швидкості зарядки або перебігу таймера еволюції (`Update()` використовує `Time.deltaTime * powerMultiplier`).
 - **`joinPoints`** (`Transform[]`): Серіалізовані точки прив'язки на цілі для join-лінків бустера.
 - **`AppliedBoosters`** (`HashSet<PowerBoosterModule>`): Набір активних бустерів для цієї цілі.
-- **Логіка**: `RecalculatePowerMultiplier` спочатку перевіряє `BlockingState.CanReceiveModifiers` — якщо `false`, скидає множник до `1f`. При кількох бустерах використовується `Mathf.Max` — береться найбільше значення `Power`. При видаленні останнього бустера `powerMultiplier` скидається до `1f`.
-- **`OnEffectRemoved(int effectId)`**: При видаленні ефекту на фішці модуль сповіщає всі активні бустери через `booster.OnTargetChipEffectRemoved(this, effectId)`, щоб вони могли повторно застосувати прискорення (`reapply`), якщо `CanReceiveModifiers` став `true`.
+- **Логіка**: `ApplyPowerBooster` перевіряє `BlockingState.CanReceiveModifiers` (якщо `reapply == false`). `RecalculatePowerMultiplier` при кількох бустерах вибирає максимальне значення `Power` (`appliedBoosters.Max(x => x.Power)`), а при відсутності бустерів (або вимкненому `IsAffectedByBoosters` у `WaitEvolutionModule`) скидає `powerMultiplier` до `1f`.
+- **`OnEffectRemoved(int effectId)`**: Основні класи модулів через `partial void OnEffectRemovedPowerBooster(int effectId)` делегують сповіщення в `NotifyEffectRemoved(effectId)`, яке інформує всі активні бустери через `booster.OnTargetChipEffectRemoved(this, effectId)` для повторного застосування прискорення (`reapply`), якщо `CanReceiveModifiers` став `true`.
 
 ### 5. `IEffectPowerBoosterJoin` + `PowerBoosterJoinEffect.cs`
 - **`IEffectPowerBoosterJoin`**: Контракт для join-візуалізації (`OnJoin`, `OnLeave`, `OnTargetChipMoved`) з серіалізованою обгорткою `EffectPowerBoosterJoinRef`.
