@@ -14,7 +14,7 @@
 - **Вимоги (RequireModuleData)**: Помічений атрибутом `[RequireModuleData(typeof(ChipPowerBoosterData))]` для декларативного зв'язування з налаштуваннями бустера.
 - **Підписки**: Вимагає компонент `PowerBoosterCellSubscriber` (`[RequireComponent]`), який відстежує сусідні клітинки та збирає активні модифікатори.
 - **BoostedTargets**: Делегує колекцію `HashSet<IPowerBoosterTarget>` до `PowerBoosterCellSubscriber.BoostedTargets`.
-- **Fail-fast перевірки**: В `Init(Chip, ChipData, ChipRuntimeData)` перевіряє наявність `PowerBoosterCellSubscriber` і `ChipPowerBoosterData`; при відсутності логіка бустера зупиняється з `Debug.LogError`.
+- **Fail-fast перевірки**: В `Init(IChip, IChipData, IChipRuntimeData)` перевіряє наявність `PowerBoosterCellSubscriber` і `ChipPowerBoosterData`; при відсутності логіка бустера зупиняється з `Debug.LogError`.
 - **Ефекти**: Підтримує два опційні ефекти: `connectorCellsHighlightEffect` (підсвітка зони, див. [Visual Effects § 6](../Visuals/Effects.md#6-power-booster-connector-highlight)) і `joinEffect` (`EffectPowerBoosterJoinRef`) для лінків між бустером та цілями (див. [Visual Effects § 7](../Visuals/Effects.md#7-power-booster-join-links)).
 - **Apply/Remove API**: `ApplyPowerBooster(IPowerBoosterTarget, bool reapply)` і `RemovePowerBooster(IPowerBoosterTarget)` оновлюють геймплейний вплив та викликають `joinEffect.Value.OnJoin(...)` / `OnLeave(...)`. При застосуванні перевіряється `BlockingState.CanApplyModifiers`.
 - **`OnEffectRemoved(int effectId)`** (IChipModule): Перевіряє, чи `CanApplyModifiers` змінився після видалення ефекту на чіпі — якщо так, викликає `OnChipChangedCell` для re-subscribe і reapply бустерів до сусідів.
@@ -31,7 +31,7 @@
 Інтерфейс для чіпів, які можуть отримувати підсилення від бустера.
 - **`JoinPoints`** (`IReadOnlyList<Transform>`): Якірні точки для join-візуалізації бустера.
 - **`AppliedBoosters`** (`HashSet<PowerBoosterModule>`): Колекція активних бустерів.
-- **`BlockingState`** (`CombinedBlockingState`): Агрегований стан блокувань цілі. Перевіряється бустером через `CanReceiveModifiers` перед застосуванням/reapply.
+- **`BlockingState`** (`ICombinedBlockingState`): Агрегований стан блокувань цілі. Перевіряється бустером через `CanReceiveModifiers` перед застосуванням/reapply.
 - **`ApplyPowerBooster(PowerBoosterModule, bool reapply = false)`**: Застосувати підсилення. Повертає `false`, якщо бустер вже активний (без `reapply`). При `reapply = true` перераховує множник з уврахуванням поточного `BlockingState`.
 - **`RemovePowerBooster(PowerBoosterModule)`**: Зняти підсилення.
 - **`NotifyEffectRemoved(int effectId)`**: Сповіщає всі активні бустери про видалення ефекту. Викликається з `RemoveEffect` цілі (або `OnEffectRemoved` її модулів), щоб бустери могли reapply, якщо `CanReceiveModifiers` став `true`.
@@ -86,7 +86,7 @@
 
 Детальніше: [Visual Effects § 6](../Visuals/Effects.md#6-power-booster-connector-highlight) і [Visual Effects § 7](../Visuals/Effects.md#7-power-booster-join-links).
 
-1. **Init**: `IChipFactory` (`ChipFactory`) створює чіп → `IChip.Init(ChipData, ChipRuntimeData)` → опитує та викликає `PowerBoosterModule.Init()` → додає ефекти з ключами `EffectConsts.PBoosterConnectorCells` та `EffectConsts.PBoosterJoin` до словника ефектів чіпа `effects`.
+1. **Init**: `IChipFactory` (`ChipFactory`) створює чіп → `IChip.Init(IChipData, IChipRuntimeData)` → опитує та викликає `PowerBoosterModule.Init()` → додає ефекти з ключами `EffectConsts.PBoosterConnectorCells` та `EffectConsts.PBoosterJoin` до словника ефектів чіпа `effects`.
 2. **Placement**: `FieldGrid.SetChipInCell` → `CellSubscriber.OnChipChangedCell` → `SubscribeToNeighbors` (обчислення bounding box + neighbors).
 3. **Observation**: `CellObserverManager` нотифікує `PowerBoosterCellSubscriber.OnObservedCellChipChanged` → idempotent Apply/Remove бустерів через `PowerBoosterModule` + `GetEffect<IEffectPowerBoosterJoin>(...)?OnJoin/OnLeave`.
 4. **Move**: `SetMoving(true)` на чіпі → обидва booster-ефекти деактивуються через `GetEffect(EffectConsts.PBoosterConnectorCells)?.Deactivate(...)` та `GetEffect(EffectConsts.PBoosterJoin)?.Deactivate(...)` → після drop: `OnChipChangedCell` → re-subscribe → новий набір цілей і join-лінків.

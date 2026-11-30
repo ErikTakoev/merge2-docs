@@ -26,9 +26,9 @@
 - **`IsLittleChip`**: Зменшення візуалу чіпа, коли ефект активний.
 - **`HideEffectIds`** (`HashSet<int>`): Набір ID ефектів, які повинні бути приховані при активному блокуванні.
 
-**Реалізації**:
-- **`EffectBlockingSettings`** (`ScriptableObject`): Серіалізована конфігурація, що налаштовується в Inspector. Поле `hideEffectIds` (int[]) напряму конфігурується через атрибут `[EffectSelector]` і кешується у `HideEffectIds`.
-- **`CombinedBlockingState`**: Runtime-агрегат усіх активних `IEffectBlockingSettings` на чіпі. `ApplyBlock` використовує AND-логіку для bool-прапорців та OR для `IsLittleChip`. `RemoveBlock` тригерить повний `Recalculate` з усіх залишених блоків. `HideEffectIds` — union усіх активних.
+**Реалізації та контракти**:
+- **`EffectBlockingSettings`** (`ScriptableObject`, реалізує `IEffectBlockingSettings`): Серіалізована конфігурація, що налаштовується в Inspector. Поле `hideEffectIds` (int[]) напряму конфігурується через атрибут `[EffectSelector]` і кешується у `HideEffectIds`.
+- **`ICombinedBlockingState` / `CombinedBlockingState`**: Контракт (`MergeCore`) та runtime-агрегат усіх активних `IEffectBlockingSettings` на чіпі. `ApplyBlock` використовує AND-логіку для bool-прапорців та OR для `IsLittleChip`. `RemoveBlock` тригерить повний `Recalculate` з усіх залишених блоків. `HideEffectIds` — union усіх активних.
 
 ---
 
@@ -37,7 +37,7 @@
 Система руйнування ефектів дозволяє ефектам поступово руйнуватися при сусідніх злиттях.
 
 ### Configuration
-- **`EffectDestroyingSettings`** (`ScriptableObject`): Налаштування руйнування ефекту.
+- **`IEffectDestroyingSettings` / `EffectDestroyingSettings`** (`ScriptableObject`): Контракт (`MergeCore`) і налаштування руйнування ефекту.
   - `AdditionalStates` (`string[]`): Масив назв додаткових станів/тригерів, що послідовно відтворюються при сусідніх злиттях перед повним руйнуванням ефекту.
   - `Priority` (int): Пріоритет серед активних destroying-ефектів; найвищий обробляється першим.
 
@@ -95,7 +95,7 @@ public struct ChipSpawnData
 
 ### Level Editor
 Система блокувань повністю інтегрована у візуальний редактор рівнів:
-1. **Контекстне меню**: Правий клік по фішці на сітці відкриває меню з переліком усіх доступних blocker-ефектів. Імена ефектів отримуються через `EffectConsts.GetNameByIdEditorOnly`. Активні на цей момент ефекти позначаються галочкою «✓».
+1. **Контекстне меню**: Правий клік по фішці на сітці відкриває меню з переліком усіх доступних blocker-ефектів. Імена ефектів отримуються через `MergeCore.Editor.EffectRegistry.GetNameById`. Активні на цей момент ефекти позначаються галочкою «✓».
 2. **Візуальна індикація**: У режимі редактора активні ефекти відображаються у вигляді іконок (прев'ю префабів відповідних ефектів) у нижньому правому куті клітинки. Це дозволяє одразу бачити всі накладені блоки.
 3. **Збереження**: Стан зберігається через масив `BlockerEffectIds` в `ChipSpawnData` при збереженні ассету рівня.
 

@@ -41,7 +41,7 @@
 
 ### 3.4. Technical Design
 Документ `Docs/Technical/TechnicalDesign.md` є центральним місцем опису архітектури.
-- **Вимога**: Цей документ повинен описувати всі інтерфейси з папки `Core/Scripts/VContainer/Interfaces`.
+- **Вимога**: Цей документ повинен описувати всі інтерфейси з папки `MergeCore/Scripts/VContainer`.
 - **Вміст**: Для кожного інтерфейсу необхідно вказати його призначення та конкретну реалізацію (клас).
 
 ### 3.5. Testing Documentation
@@ -78,7 +78,7 @@
    - Якщо додається новий функціонал — додається новий розділ.
 
 2. **Technical Design** (`Docs/Technical/TechnicalDesign.md`):
-   - Обов'язкове оновлення при додаванні/зміні **інтерфейсів** у `VContainer/Interfaces`.
+   - Обов'язкове оновлення при додаванні/зміні **інтерфейсів** у `MergeCore/Scripts/VContainer`.
    - При зміні графу залежностей (LifetimeScope).
 
 3. **Main.md**:

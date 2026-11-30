@@ -32,8 +32,8 @@
 protected override void Configure(IContainerBuilder builder)
 {
     // Static data (instances)
-    builder.RegisterInstance(fieldData);
-    builder.RegisterInstance(fieldData.ChipDataCollection);
+    builder.RegisterInstance(fieldData).As<IFieldData>().AsSelf();
+    builder.RegisterInstance(fieldData.ChipDataCollection).As<IChipDataCollection>().AsSelf();
 
     // MonoBehaviour components (scene hierarchy)
     builder.RegisterComponentInHierarchy<FieldEventHandler>().As<IFieldEventHandler>().AsSelf();
@@ -60,7 +60,7 @@ protected override void Configure(IContainerBuilder builder)
 | `IFieldGrid` | `FieldGrid` | Управління сіткою (2D масив `ICell`): динамічне створення комірок через `CreateCells<TCell>`, валідація координат, розміщення чіпів |
 | `IFieldEventHandler` | `FieldEventHandler` | Точка входу для подій вводу (Tap, Drag), координація взаємодії між Input та полем |
 | `IFieldInitializeCommand` | `FieldInitializeCommand` | Ініціалізація рівня: створення комірок (`CreateField<TCell>`), візуалу, камери та завантаження початкових чіпів |
-| `IMergeLifetimeScope` | `MergeClassicLifetimeScope`, `IsoMergeLifetimeScope` | Уніфікований доступ до `FieldData`, `CellType`, `Container` та `UnityObject` |
+| `IMergeLifetimeScope` | `MergeClassicLifetimeScope`, `IsoMergeLifetimeScope` | Уніфікований доступ до `IFieldData`, `CellType`, `Container` та `UnityObject` |
 | `IChipMovingLogic` | `ChipMovingLogic` | Валідація та виконання переміщень, розрахунок ланцюгових релокацій сусідніх чіпів |
 | `IFreeCellFinder` | `FreeCellFinder` | Пошук найближчої вільної комірки (спіральний алгоритм) |
 | `IChipFlyAnimation` | `ChipFlyAnimation` | Анімація "польоту" чіпа до цільової позиції |
@@ -84,15 +84,15 @@ public class MyGameLifetimeScope : LifetimeScope, IMergeLifetimeScope
 {
     [SerializeField] private FieldData fieldData;
 
-    public FieldData FieldData { get => fieldData; set => fieldData = value; }
+    public IFieldData FieldData { get => fieldData; set => fieldData = value as FieldData; }
     public System.Type CellType => typeof(Cell);
     public UnityEngine.Object UnityObject => this;
 
     protected override void Configure(IContainerBuilder builder)
     {
         // --- Скопійовано з MergeClassicLifetimeScope ---
-        _ = builder.RegisterInstance(fieldData);
-        _ = builder.RegisterInstance(fieldData.ChipDataCollection);
+        _ = builder.RegisterInstance(fieldData).As<IFieldData>().AsSelf();
+        _ = builder.RegisterInstance(fieldData.ChipDataCollection).As<IChipDataCollection>().AsSelf();
 
         _ = builder.RegisterComponentInHierarchy<FieldEventHandler>().As<IFieldEventHandler>().AsSelf();
         _ = builder.RegisterComponentInHierarchy<FieldGrid>().As<IFieldGrid>().AsSelf();
@@ -249,7 +249,7 @@ public class MyChip : Chip
 ### Step 2 — Override `Init` for Initialization
 
 ```csharp
-public override void Init(ChipData data, ChipRuntimeData runtimeData)
+public override void Init(IChipData data, IChipRuntimeData runtimeData)
 {
     base.Init(data, runtimeData); // Важливо! Ініціалізує базові ефекти та runtimeData
     
@@ -290,7 +290,7 @@ public class MyChipRuntimeData : ChipRuntimeData
 }
 
 // 2. Ініціалізувати через InitRuntimeData
-public override void InitRuntimeData(ChipData data, ref ChipRuntimeData runtimeData)
+public override void InitRuntimeData(IChipData data, ref IChipRuntimeData runtimeData)
 {
     if (runtimeData == null)
     {
@@ -304,8 +304,8 @@ public override void InitRuntimeData(ChipData data, ref ChipRuntimeData runtimeD
 
 | Метод | Коли використовувати |
 |---|---|
-| `Init(ChipData, ChipRuntimeData)` | Ініціалізація. Завжди викликайте `base.Init(data, runtimeData)`. |
-| `InitRuntimeData(ChipData, ref ChipRuntimeData)` | Створення та ініціалізація об'єкта `RuntimeData`. |
+| `Init(IChipData, IChipRuntimeData)` | Ініціалізація. Завжди викликайте `base.Init(data, runtimeData)`. |
+| `InitRuntimeData(IChipData, ref IChipRuntimeData)` | Створення та ініціалізація об'єкта `RuntimeData`. |
 | `InitEffects()` | Створення об'єктів ефектів. Завжди викликайте `base.InitEffects()`. |
 | `PostInitEffects()` | Налаштування після ініціалізації всіх ефектів (наприклад, для систем знищення). |
 | `OnTap(Vector2)` | Реакція на тап (наприклад, ручна генерація у `ChipGenerator`). |
@@ -324,7 +324,7 @@ public override void InitRuntimeData(ChipData data, ref ChipRuntimeData runtimeD
 Системи ефектів побудована на інтерфейсі `IEffect` та базовому класі `Effect`. Детальний опис всіх ефектів: [Visual Effects](Visuals/Effects.md).
 
 > [!TIP]
-> Немає жорсткої прив'язки до конкретних реалізацій ефектів. Чіп прив'язується до **інтерфейсу** ефекту, а не до його реалізації. Усі вбудовані ефекти (Highlight, MergeAvailable, MoveLocked тощо) підключаються через **префаби**, тому їх можна легко **замінити** власною реалізацією або **розширити**, створивши похідний клас. Достатньо створити новий префаб з вашим компонентом, що реалізує `IEffect`, `IEffectContainerHint`, `IEffectGeneratorCharging` або власний інтерфейс, що наслідує `IEffect`.
+> Немає жорсткої прив'язки до конкретних реалізацій ефектів. Чіп прив'язується до **інтерфейсу** ефекту, а не до його реалізації. Усі вбудовані ефекти (Highlight, MergeAvailable, MoveLocked тощо) підключаються через **префаби**, тому їх можна легко **замінити** власною реалізацією або **розширити**, створивши похідний клас. Достатньо створити новий префаб з вашим компонентом, що реалізує `IEffect`, `IEffectContainerHint`, `IChargingEffect` або власний інтерфейс, що наслідує `IEffect`.
 
 ### Custom Effect IDs & Inspector Integration
 
@@ -332,9 +332,11 @@ public override void InitRuntimeData(ChipData data, ref ChipRuntimeData runtimeD
 
 Щоб уникнути конфліктів ID з базовими ефектами під час майбутніх оновлень рушія, **починайте власні ID з 1000**.
 
-Використовуйте атрибут `[EffectDefinition]` над вашими константами. Система автоматично збере їх під час запуску через Reflection та інтегрує до загального реєстру.
+Використовуйте атрибут `[EffectDefinition]` (або `[EffectBlockerDefinition]` для блокерів) із простору імен `Expecto.MergeCore` над вашими `const int` константами в класі з унікальним модульним іменем (напр. `MyModuleEffectConsts`). У Unity Editor `MergeCore.Editor.EffectRegistry` автоматично збере їх через `TypeCache` з усіх збірок (без необхідності залежати від `MergeBase`), перевірить унікальність імен та ID та інтегрує до випадаючих списків `[EffectSelector]` / `[EffectBlockerSelector]`.
 
 ```csharp
+using Expecto.MergeCore;
+
 public static class MyEffectConsts
 {
     // Починайте з 1000, щоб уникнути конфліктів з базовими ID!
@@ -398,8 +400,12 @@ public class MyPureEffect : MonoBehaviour, IEffect
 {
     public int GetId() => 0;
     public GameObject gameObject => gameObject;
-    public EffectBlockingSettings BlockingSettings => null;
-    public EffectDestroyingSettings DestroyingSettings => null;
+    public IEffectBlockingSettings BlockingSettings => null;
+    public IEffectDestroyingSettings DestroyingSettings => null;
+    public bool IsActive => gameObject.activeSelf;
+    public bool IsSkipDestroy => false;
+    public ISubEffect[] SubEffects => Array.Empty<ISubEffect>();
+    public HashSet<ISubEffectOwner> Owners { get; } = new();
 
     public void Init(IChip chip, int effectHash) { }
     public bool Activate(IChip chip) => true;
@@ -408,8 +414,13 @@ public class MyPureEffect : MonoBehaviour, IEffect
     public void OnChangedCell(ICell sourceCell, ICell targetCell) { }
     public void OnInteractionOverCellChanged(ICell prevCell, ICell currentCell, ICell underCell) { }
     public void OnInteractionUnderCellChanged(ICell underCell, ICell overCell) { }
+    public void OnTap() { }
     public void OnMovingStateChanged(IChip chip, bool isMoving) { }
-    public bool TryDestroyEffect(IChip chip, EffectDestroyingSettings settings, EffectDestroyingRuntimeData destroyingData) => false;
+    public void OnChipAnimationTrigger(string triggerName) { }
+    public bool TryDestroyEffect(IChip chip, IEffectDestroyingSettings settings, EffectDestroyingRuntimeData destroyingData) => false;
+    public void SkipDestroy() { }
+    public bool ActivateByOwner(IChip chip, ISubEffectOwner owner) => true;
+    public void DeactivateByOwner(IChip chip, ISubEffectOwner owner, bool force = false) { }
 }
 ```
 
@@ -421,7 +432,7 @@ public class MyPureEffect : MonoBehaviour, IEffect
 |---|---|---|
 | `IEffectHint` | `Hint(bool force)` | Відображення візуальних підказок |
 | `IEffectContainerHint` | `UpdateElements(...)` | Візуалізація вмісту контейнерів з підказками |
-| `IEffectGeneratorCharging` | `OnCharging(float progress)` | Відображення прогресу зарядки |
+| `IChargingEffect` | `OnCharging(float progress)` | Відображення прогресу зарядки |
 | `IEffectPowerBoosterJoin` | `OnJoin(IPowerBoosterTarget)` / `OnLeave(IPowerBoosterTarget)` | Відображення зв'язку з бустером |
 
 

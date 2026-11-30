@@ -2,18 +2,18 @@
 
 [← На Головну](../Main.md)
 
-Інтерфейс [`IChip`](../../../Core/Scripts/Chips/Interfaces/IChip.cs) та базовий клас `Chip` є контрактом і візуальним представленням / компонентом взаємодії для об'єктів на ігровому полі. Вони відповідають за відображення стану, ефектів та обробку Unity подій (Input).
+Інтерфейс [`IChip`](../../../../MergeCore/Scripts/Chips/IChip.cs) та базовий клас `Chip` є контрактом і візуальним представленням / компонентом взаємодії для об'єктів на ігровому полі. Вони відповідають за відображення стану, ефектів та обробку Unity подій (Input).
 
 Сама логіка злиття (Merge) та переміщення винесена у відповідні логічні класи.
 
 ## Architecture and Responsibility
 
 ### 1. `IChip` & `Chip.cs` (Base Contract & Component)
-Клас `Chip` реалізує інтерфейс [`IChip`](../../../Core/Scripts/Chips/Interfaces/IChip.cs) (включно з `IsDestroyed` для безпечної перевірки стану знищеного Unity-об'єкта) і є візуальним представленням та базовим компонентом, а спавн виконується через контракт [`IChipFactory`](../../../Core/Scripts/Chips/Interfaces/IChipFactory.cs) (`ChipFactory`). Тригери аніматора винесені в окремий enum [`ChipAnimatorTrigger`](../../../Core/Scripts/Chips/ChipAnimatorTrigger.cs).
+Клас `Chip` реалізує інтерфейс [`IChip`](../../../../MergeCore/Scripts/Chips/IChip.cs) (включно з `IsDestroyed` для безпечної перевірки стану знищеного Unity-об'єкта) і є візуальним представленням та базовим компонентом, а спавн виконується через контракт [`IChipFactory`](../../../../MergeCore/Scripts/VContainer/Chips/IChipFactory.cs) (`ChipFactory`). Тригери аніматора винесені в окремий enum [`ChipAnimatorTrigger`](../../../../MergeCore/Scripts/Chips/ChipAnimatorTrigger.cs).
 - **Data (Configuration - `ChipData`)**: Зберігає посилання на `ChipData`, який містить налаштування:
   - **PrefabLink**: Посилання на префаб фішки.
   - **Size**: Розмір фішки в клітинках (Vector2Int).
-  - **Merge2Data (`ChipMerge2Data`)**: Конфігурація злиття (`MergeCombination[]`), яку кешує `Merge2Module` під час `Init(ChipData, ChipRuntimeData)` через `data?.GetModuleData<ChipMerge2Data>()`.
+  - **Merge2Data (`ChipMerge2Data`)**: Конфігурація злиття (`MergeCombination[]`), яку кешує `Merge2Module` під час `Init(IChip, IChipData, IChipRuntimeData)` через `data?.GetModuleData<ChipMerge2Data>()`.
   - **moduleDatas**: Поліморфна колекція для додаткових типізованих налаштувань чіпа.
 
 - **Module Data**:
@@ -27,8 +27,8 @@
 
 - **Runtime**:
   - **CellPosition**: Поточна позиція фішки на сітці поля (Vector2Int). Оновлюється системою при переміщенні.
-  - **RuntimeData**: Поточний стан (див. нижче).
-  - **BlockingState**: (`CombinedBlockingState`) агрегований стан дозволів (наприклад, `CanBeMoved`, `CanBeMergedAsSource`, `CanDestroyEffects`), що визначається активними ефектами.
+  - **RuntimeData** (`IChipRuntimeData`): Поточний стан (див. нижче).
+  - **BlockingState** (`ICombinedBlockingState`): Агрегований стан дозволів (наприклад, `CanBeMoved`, `CanBeMergedAsSource`, `CanDestroyEffects`), що визначається активними ефектами.
   - **EffectOfPrioritizingDestroying**: (`IEffect`) посилання на поточний найвищий за пріоритетом ефект, що підлягає руйнуванню при сусідніх взаємодіях.
 - **Visual Management**:
   - **SortingLayer** (`IChipSortingLayer`): Керує шарами сортування декількох рендерерів чіпа, забезпечуючи коректне відображення під час руху.
@@ -73,7 +73,7 @@
   ```
 
 ### Effect Constants (EffectConsts)
-Вся система ефектів використовує централізовані цілочисельні константи, що визначені у [EffectConsts.cs](../../../Core/Scripts/Chips/Effects/EffectConsts.cs):
+Вся система ефектів використовує централізовані цілочисельні константи, що визначені у [EffectConsts.cs](../../../Scripts/Effects/EffectConsts.cs):
 - **Базові ефекти (1–13)**: `MergeAvailable`, `CellHighlight`, `ContainerRequirements`, `GeneratorCharged`, `GeneratorCharging`, `PBoosterConnectorCells`, `PBoosterJoin`, `ShadowEffect`, `MergeLight`, `MergeHint`, `TapHint`, `GlowEffect`, `SepiaEffect`
 - **Blocker-ефекти (101+)** — `EffectConsts.Blockers`: `BoxEffect` (101), `WebEffect` (102), `MoveLockedEffect` (103), `BoxAndWebEffect` (104)
 - **Утиліти**: `GetIdByName(string)` — резолв рядкової назви в ID через словник `nameToId`
@@ -102,7 +102,7 @@
 
 ## Modular Architecture and Composition (IChipModule)
 
-Починаючи з версії Merge Toolkit, реалізовано перехід від успадкування спеціалізованих чіпів до композиційного підходу. Клас [Chip](../../../Core/Scripts/Chips/Chip.cs) тепер виступає як контейнер (хост), а спеціалізована логіка винесена в окремі модулі, що реалізують інтерфейс [IChipModule](../../../Core/Scripts/Chips/Interfaces/IChipModule.cs):
+Починаючи з версії Merge Toolkit, реалізовано перехід від успадкування спеціалізованих чіпів до композиційного підходу. Клас [Chip](../../../Scripts/Chips/Chip.cs) тепер виступає як контейнер (хост), а спеціалізована логіка винесена в окремі модулі, що реалізують інтерфейс [IChipModule](../../../../MergeCore/Scripts/Chips/Modules/IChipModule.cs):
 - **`Merge2Module`**: Керує перевіркою сумісності, збором підказок (`CollectHintTargets`) та виконанням злиття двох фішок за конфігурацією `ChipMerge2Data` через `IChipEvolutionService` (збірка `MergeBase.Merge2`, умовний дефайн `MERGE_BASE_MERGE2`).
 - **`ContainerModule`**: Керує контейнерами та вимогами заповнення; після заповнення делегує еволюцію в `IChipEvolutionService`.
 - **`GeneratorModule`**: Керує логікою генерації, підсиленням швидкості та еволюцією після завершення циклів через `IChipEvolutionService`.
@@ -113,14 +113,14 @@
 - **`PauseAnimationOnDelay`**: Прапорець у `ChipFlightSettings`, що заморожує виконання анімації чіпа через `PauseAnimator(true)` під час активності затримки польоту (`flightDelay`).
 
 ### RequireModuleData Attribute
-Для декларативного зв'язування компонентів `IChipModule` з їх конфігураційними даними використовується атрибут `[RequireModuleData(Type moduleDataType)]` ([RequireModuleDataAttribute.cs](../../../Core/Scripts/Attributes/RequireModuleDataAttribute.cs)):
+Для декларативного зв'язування компонентів `IChipModule` з їх конфігураційними даними використовується атрибут `[RequireModuleData(Type moduleDataType)]` ([RequireModuleDataAttribute.cs](../../../../MergeCore/Scripts/Attributes/RequireModuleDataAttribute.cs)):
 - **Призначення**: Застосовується до класів модулів для вказівки типу даних конфігурації, який модуль вимагає в `ChipData.moduleDatas` (наприклад, `[RequireModuleData(typeof(ChipGeneratorData))]`).
 - **Валідація в редакторі**: Використовується `MergeToolkitWindow` для відображення попередження (`HelpBox`), якщо на зв'язаному префабі фішки присутній модуль, але відповідний конфігураційний блок відсутній у списку `moduleDatas` асета `ChipData`.
 
 ### Lifecycle Delegation to Modules
 Клас `Chip` під час `Init` кешує всі компоненти `IChipModule` на своєму GameObject (`modules = GetComponents<IChipModule>()`), надає до них доступ через `GetModules()` і делегує їм виклики у ключових точках життєвого циклу:
-- **`Init`**: Ініціалізація кожного модуля з передачею посилань на `IChip`, `ChipData` та `ChipRuntimeData`.
-- **`InitRuntimeData`**: Реєстрація спеціалізованих даних стану в модулях.
+- **`Init`**: Ініціалізація кожного модуля з передачею посилань на `IChip`, `IChipData` та `IChipRuntimeData`.
+- **`InitRuntimeData`**: Реєстрація спеціалізованих даних стану в модулях (`InitRuntimeData(IChipData, IChipRuntimeData)`).
 - **`OnTap`**: Передача події тапу користувача.
 - **`OnDragStart`, `OnDrag`, `OnDragEnd`**: Передача подій перетягування.
 - **`OnChangedCell`**: Передача подій зміни поточної клітинки на полі.
@@ -157,7 +157,7 @@
 - **`IsMoving()`**: Перевіряє візуальний стан переміщення. Повертає `true` як для перетягування користувачем, так і для системного переміщення.
 
 ### Sorting Layer and Visual Depth Management
-Компонент `ChipSortingLayer` ([ChipSortingLayer.cs](../../../Core/Scripts/Chips/ChipSortingLayer.cs)), що реалізує контракт `IChipSortingLayer` ([IChipSortingLayer.cs](../../../Core/Scripts/Chips/Interfaces/IChipSortingLayer.cs)), керує порядком сортування (`sortingOrder`) усіх рендерерів чіпа. Він гарантує збереження відносного порядку глибини між різними спрайтами однієї фішки при змінах висоти, руху, активних ефектів, анімацій або ручних оверрайдів.
+Компонент `ChipSortingLayer` ([ChipSortingLayer.cs](../../../Scripts/Chips/Components/ChipSortingLayer.cs)), що реалізує контракт `IChipSortingLayer` ([IChipSortingLayer.cs](../../../../MergeCore/Scripts/Chips/Components/IChipSortingLayer.cs)), керує порядком сортування (`sortingOrder`) усіх рендерерів чіпа. Він гарантує збереження відносного порядку глибини між різними спрайтами однієї фішки при змінах висоти, руху, активних ефектів, анімацій або ручних оверрайдів.
 
 #### Initialization and Base Order Caching
 - При виклику `Chip.Init` викликається `sortingLayer.Init()`.

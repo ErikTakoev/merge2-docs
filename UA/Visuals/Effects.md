@@ -6,10 +6,10 @@
 
 ## Base System
 
-### `EffectConsts.cs`
-Централізований реєстр цілочисельних констант-ідентифікаторів для всіх ефектів у системі. Замість зберігання посилань на окремі поля ефектів, система використовує словник `Dictionary<int, IEffect>` з ключами-константами.
+### `EffectConsts.cs` та `EffectRegistry.cs`
+Централізований реєстр вбудованих цілочисельних констант-ідентифікаторів (`Expecto.MergeBase.EffectConsts`) та модульних констант для всіх ефектів у системі. Замість зберігання посилань на окремі поля ефектів, система використовує словник `Dictionary<int, IEffect>` з ключами-константами. Модулі, що залежать лише від `MergeCore`, можуть реєструвати власні константи через `[EffectDefinition]` / `[EffectBlockerDefinition]` (простір імен `Expecto.MergeCore`) у власних класах виду `<Module>EffectConsts` (наприклад, `TapEvolutionEffectConsts`, `LockedAreaEffectConsts`).
 
-**Базові ефекти (1–10)**:
+**Базові та модульні ефекти (1–14)**:
 
 | Константа | ID | Опис |
 |---|---|---|
@@ -23,8 +23,10 @@
 | [`ShadowEffect`](#8-shadow-effect) | 8 | Постійна тінь під фішкою, що реагує на рух |
 | [`MergeLight`](#9-merge-light) | 9 | Спалах підсвічування на результуючій фішці після злиття |
 | [`MergeHint`](#10-merge-hint) | 10 | Підсвічує сумісні фішки та контейнери під час перетягування |
-| [`TapHint`](#11-tap-hint) | 11 | Візуальний ефект підказки тапу (OnTap) на фішці |
+| [`TapEvolutionEffectConsts.TapHint`](#11-tap-hint-tapevolutioneffectconststaphint) | 11 | Візуальний ефект підказки тапу (OnTap) у `TapEvolutionModule` |
+| [`GlowEffect`](#12-glow-effect) | 12 | Ефект світіння |
 | [`SepiaEffect`](#13-sepia-effect) | 13 | Застосовує сепія-матеріал та керує шейдерним параметром `_Intensity` |
+| `LockedAreaEffectConsts.UnlockTapHint` | 14 | Візуальний ефект підказки тапу (OnTap) у `UnlockAreaModule` |
 
 **Blocker-ефекти (101+)** — вкладений клас `EffectConsts.Blockers`:
 
@@ -35,9 +37,9 @@
 | [`MoveLockedEffect`](#103-move-locked-effect) | 103 | Ефект блокування переміщення |
 | [`BoxAndWebEffect`](#104-box-and-web-effect) | 104 | Комбінований ефект коробки та павутини |
 
-**Утиліти**:
-- **`nameToId`** (`Dictionary<string, int>`): Словник для резолвінгу рядкових імен ефектів у цілочисельні ID. Використовується `EffectData.EffectId` та `EffectBlockingSettings.UpdateHideEffectIds`.
-- **`GetIdByName(string name)`**: Повертає ID ефекту за його ім'ям або `-1`, якщо ім'я не знайдено.
+**Editor-реєстр (`MergeCore.Editor.EffectRegistry`)**:
+- Збирає через `TypeCache` усі `const int` поля з атрибутами `[EffectDefinition]` та `[EffectBlockerDefinition]` із усіх збірок і перевіряє унікальність імен та ID (логуючи помилку при колізіях).
+- Надає методи **`GetAllEffects()`**, **`GetBlockerEffects()`**, **`GetNameById(int id)`** та **`GetIdByName(string name)`** для `EffectSelectorDrawer`, `EffectBlockerSelectorDrawer` та інструментів Level Editor.
 
 Доступ до ефектів відбувається через методи `GetEffect(hash)` та `GetEffect<T>(hash)` у базовому класі `Chip`.
 
@@ -51,9 +53,9 @@
 - **`OnChangedCell` / `OnInteractionOverCellChanged` / `OnInteractionUnderCellChanged`**: Обробка зміни клітин (`ICell`).
 - **`OnMovingStateChanged(IChip chip, bool isMoving)`**: Обробка зміни стану руху (початок перетягування або системне переміщення).
 - **`OnChipAnimationTrigger(string triggerName)`**: Викликається при надсиланні анімаційного тригеру власнику-чіпу (`IChip.SendTrigger`). Дозволяє ефектам реагувати на зміну анімаційного стану чіпа.
-- **`TryDestroyEffect(IChip, EffectDestroyingSettings, EffectDestroyingRuntimeData) → bool`**: Перевіряє, чи досяг ефект порогу руйнування.
-- **`BlockingSettings`** (`EffectBlockingSettings`): Конфігурація блокувань чіпа при активації ефекту. Детальніше: [Chip Effect Blockers](../Features/ChipEffectBlockers.md#blocking-system).
-- **`DestroyingSettings`** (`EffectDestroyingSettings`): Конфігурація руйнування ефекту при сусідніх злиттях. Детальніше: [Effect Destroying System](../Features/ChipEffectBlockers.md#effect-destroying-system).
+- **`TryDestroyEffect(IChip, IEffectDestroyingSettings, EffectDestroyingRuntimeData) → bool`**: Перевіряє, чи досяг ефект порогу руйнування.
+- **`BlockingSettings`** (`IEffectBlockingSettings`): Конфігурація блокувань чіпа при активації ефекту. Детальніше: [Chip Effect Blockers](../Features/ChipEffectBlockers.md#blocking-system).
+- **`DestroyingSettings`** (`IEffectDestroyingSettings`): Конфігурація руйнування ефекту при сусідніх злиттях. Детальніше: [Effect Destroying System](../Features/ChipEffectBlockers.md#effect-destroying-system).
 - **Методи саб-ефектів (успадковані від `ISubEffectOwner`)**: `Owners`, `SubEffects`, `ActivateByOwner(IChip, ISubEffectOwner)`, `DeactivateByOwner(IChip, ISubEffectOwner, bool)`.
 
 ### `ISubEffectOwner` and `ISubEffect`
@@ -160,7 +162,7 @@
 ---
 
 ### `ChipSortingLayer.cs`
-Компонент на фішці ([ChipSortingLayer.cs](../../../Core/Scripts/Chips/ChipSortingLayer.cs), реалізує `IChipSortingLayer`), що централізовано керує порядком сортування (`sortingOrder`) усіх рендерерів фішки (`SortingLayers`, динамічний список `List<SortingLayerData>`). Зберігає відносну візуальну глибину між шарами чіпа при зміні станів, руху, активації ефектів, програванні анімацій або примусовому ручному оверрайді:
+Компонент на фішці ([ChipSortingLayer.cs](../../../Scripts/Chips/Components/ChipSortingLayer.cs), реалізує `IChipSortingLayer`), що централізовано керує порядком сортування (`sortingOrder`) усіх рендерерів фішки (`SortingLayers`, динамічний список `List<SortingLayerData>`). Зберігає відносну візуальну глибину між шарами чіпа при зміні станів, руху, активації ефектів, програванні анімацій або примусовому ручному оверрайді:
 
 - **Dynamic Layer Management**:
   - `AddSortingLayer(SpriteRenderer renderer)` — динамічно додає рендерер (наприклад, з ефекту), кешує його вихідний `CachedOrder` та миттєво синхронізує його порядок з поточним станом сортування фішки.
@@ -305,7 +307,7 @@
 **Константа**: `EffectConsts.MergeLight` (ID 9)
 **Клас**: `MergeLightEffect.cs`
 **Реалізує**: `IEffectMergeLight`
-**Використовується в**: `MergeLightDragFeedback`, [ChipEvolutionExecutor](../../../Core/Scripts/Chips/Services/ChipEvolutionExecutor.cs) (`EvolutionBehaviorSettings.PlayMergeLight` для [TapEvolutionModule](../../../../MergeCommon/Docs/UA/Chips/TapEvolutionModule.md), [WaitEvolutionModule](../../../../MergeCommon/Docs/UA/Chips/WaitEvolutionModule.md), [UnlockAreaModule](../../../../MergeCommon/Docs/UA/Chips/UnlockAreaModule.md))
+**Використовується в**: `MergeLightDragFeedback`, [ChipEvolutionExecutor](../../../Scripts/Chips/Evolution/ChipEvolutionExecutor.cs) (`EvolutionBehaviorSettings.PlayMergeLight` для [TapEvolutionModule](../../../../MergeCommon/Docs/UA/Chips/TapEvolutionModule.md), [WaitEvolutionModule](../../../../MergeCommon/Docs/UA/Chips/WaitEvolutionModule.md), [UnlockAreaModule](../../../../MergeCommon/Docs/UA/Chips/UnlockAreaModule.md))
 
 Візуальний ефект спалаху або підсвічування, який відтворюється на результуючій фішці після успішного злиття або при еволюції (`TapEvolutionModule`, `WaitEvolutionModule`, `UnlockAreaModule`).
 - **Особливості**:
@@ -324,10 +326,10 @@
   - Збір сумісних цілей поєднує виклик `IChip.CollectHintTargets(chipCollections, hintTargetChips)` (для модулів на кшталт `Merge2Module`, що читають `MergeableChipsByData`) та пошук контейнерів через `chipCollections.GetCollection(chip.Data, ChipCollectionType.Fillable)` (з дедуплікацією через `HashSet<IChip>`).
   - При завершенні перетягування (Drag End) всі активовані ефекти `MergeHint` деактивовуються.
 
-### 11. Tap Hint
+### 11. Tap Hint (`TapEvolutionEffectConsts.TapHint`)
 **Клас**: `HintEffect.cs`
 **Реалізує**: `IEffectHint`
-**Використовується в**: [TapEvolutionModule](../Chips/Chip.md#modular-architecture-and-composition-ichipmodule) (або на інших фішках як загальна підказка тапу)
+**Використовується в**: [TapEvolutionModule](../../../../MergeCommon/Docs/UA/Chips/TapEvolutionModule.md) (аналогічна підказка `LockedAreaEffectConsts.UnlockTapHint` з ID `14` використовується в [UnlockAreaModule](../../../../MergeCommon/Docs/UA/Chips/UnlockAreaModule.md))
 
 Візуальна підказка для фішок, що реагують на тап (наприклад, що еволюціонують).
 - **Особливості**:
@@ -335,6 +337,12 @@
   - Відтворює тригер `"Hint"` в Animator із затримкою (`delay`) або миттєво (`force = true`).
   - При активному туторіалі (`ITutorialManager.ActiveTutorial != null`) візуальна підказка не відображається, окрім випадків примусового виклику (`force = true`).
   - Спрацьовує автоматично при спавні фішки, зміні клітинки (`OnChangedCell`), або при тапі користувача.
+
+### 12. Glow Effect
+**Константа**: `EffectConsts.GlowEffect` (ID 12)
+**Клас**: базовий `Effect.cs` (приклад префабу: [GlowEffect.prefab](../../../Examples/Common/Prefabs/Effects/GlowEffect/GlowEffect.prefab))
+
+Візуальний ефект світіння, що підключається як префаб з базовим компонентом `Effect` та анімаціями станів (`GlowEffect_Activate`, `GlowEffect_Idle`, `GlowEffect_Deactivate`).
 
 ### 13. Sepia Effect
 **Константа**: `EffectConsts.SepiaEffect` (ID 13)

@@ -2,7 +2,7 @@
 
 [← На Головну](../Main.md)
 
-Цей розділ описує механізм, за допомогою якого система перетягування фішок ([DraggableChipLogic](../../../Core/Scripts/Field/Logics/DraggableChipLogic.cs)) делегує перевірку та виконання специфічних взаємодій (таких як злиття або наповнення контейнера) підключеним модулям фішок через контракт [IChipModule](../../../Core/Scripts/Chips/Interfaces/IChipModule.cs), а також керує візуальним зворотним зв'язком через інтерфейс `IDragFeedback`.
+Цей розділ описує механізм, за допомогою якого система перетягування фішок ([DraggableChipLogic](../../../Scripts/Chips/Components/DraggableChipLogic.cs)) делегує перевірку та виконання специфічних взаємодій (таких як злиття або наповнення контейнера) підключеним модулям фішок через контракт [IChipModule](../../../../MergeCore/Scripts/Chips/Modules/IChipModule.cs), а також керує візуальним зворотним зв'язком через інтерфейс `IDragFeedback`.
 
 ## DragInteractionResult
 
@@ -16,7 +16,7 @@
 
 ## Architecture Overview
 
-Система взаємодій побудована навколо композиції модулів на об'єкті [Chip](../../../Core/Scripts/Chips/Chip.cs):
+Система взаємодій побудована навколо композиції модулів на об'єкті [Chip](../../../Scripts/Chips/Chip.cs):
 - `DraggableChipLogic` відповідає за фізичне переміщення фішки, пошук зайнятих клітинок у зоні накладання та оркестрацію drag-життєвого циклу, не містячи жорстко прив'язаної логіки конкретних правил.
 - Логіка конкретних взаємодій реалізується модулями `IChipModule`, розміщеними на префабі самої фішки (`Chip`), через методи `CanInteract`, `OnInteract` та `CollectHintTargets`.
 - `IDragFeedback` — компоненти на об'єкті `DraggableChipLogic` для візуального супроводу перетягування (підказки `MergeHintDragFeedback`, спалах `MergeLightDragFeedback`, лічильники груп тощо).

@@ -223,7 +223,7 @@
 - **Сценарій**: Симулює перетягування фішки на нову позицію. Під час польоту після перетягування симулює тап і перевіряє, що фішка не еволюціонувала. Чекає завершення польоту, симулює повторний тап і перевіряє еволюцію в `SeedlingContainer_4`.
 
 ### ChipMaterialControllerTests
-Тести контролера матеріалів та MaterialPropertyBlock ([ChipMaterialController](../../../Core/Scripts/Chips/ChipMaterialController.cs)).
+Тести контролера матеріалів та MaterialPropertyBlock ([ChipMaterialController](../../../Scripts/Chips/Components/ChipMaterialController.cs)).
 
 #### Init_CachesDefaultMaterialFromRenderer
 - **Мета**: Перевіряє коректне кешування початкового матеріалу SpriteRenderer як дефолтного матеріалу.

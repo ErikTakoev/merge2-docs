@@ -3,34 +3,50 @@
 [← На Головну](../Main.md)
 
 
-Архітектура побудована на принципах модульності, Dependency Injection та чіткого розділення відповідальності.
+Архітектура побудована на принципах модульності, Dependency Injection та чіткого розділення відповідальності між рівнем контрактів (`MergeCore`) і рівнем реалізацій (`MergeBase` та модулі).
+
+## Assembly Architecture
+Проєкт розділено на кілька ізольованих збірок (Assembly Definitions) для зменшення зв'язності та можливості розширення модулями без циклічних залежностей:
+- **`MergeCore` (`Assets/Expecto/MergeCore/Scripts`) та `MergeCore.Editor` (`Assets/Expecto/MergeCore/Editor`)**: Чисті інтерфейси, контракти, атрибути та легковагові структури ядра без прив'язки до конкретних реалізацій. Містить інтерфейси даних (`IChipData`, `IChipDataCollection`, `IChipRuntimeData`, `IFieldData`, `IFieldModuleData`, `CellData`, `ChipSpawnData`), контракти фішки та модулів (`IChip`, `IChipModule`, `IChipModuleData`, `IChipModuleRuntimeData`), контракти ефектів і блокувань (`IEffect`, `ISubEffect`, `ISubEffectOwner`, `IChargingEffect`, `IEffectHint`, `IEffectMergeLight`, `IShadowEffect`, `ICombinedBlockingState`, `IEffectBlockingSettings`, `IEffectDestroyingSettings`, `EffectDestroyingRuntimeData`), структури переміщення (`ChipMoveAction`, `ChipFlightSettings`, `DragInteractionResult`), налаштування (`IMergeProjectSettings`, `ITestSettings`), усі `VContainer`-інтерфейси (`MergeCore/Scripts/VContainer/*`), атрибути (`[EffectDefinition]`, `[EffectBlockerDefinition]`, `[EffectSelector]`, `[EffectBlockerSelector]`, `[ChipSelector]`, `[RequireModuleData]`) та редакторський реєстр ефектів `MergeCore.Editor.EffectRegistry`.
+- **`MergeBase` (`Assets/Expecto/MergeBase/Scripts`) та `MergeBase.Editor` (`Assets/Expecto/MergeBase/Editor`)**: Базова реалізація контрактів `MergeCore` (`Chip`, `ChipData`, `ChipDataCollection`, `ChipRuntimeData`, `FieldData`, `FieldGrid`, `ChipFactory`, `ChipMovingLogic`, `FreeCellFinder`, `ChipEvolutionService`, `ChipCollections`, `HintService`, `InputManager`, `FieldEventHandler`, `MergeEventHandler`, `Effect`, `EffectConsts`, `EffectBlockingSettings`, `CombinedBlockingState`, `EffectDestroyingSettings`, `MergeProjectSettings`, `MergeTemplateSettings`, `IMergeTemplateSettings`, `LevelEditorWindow`, `MergeToolkitWindow`, `NewMergeProjectWindow`).
+- **Модулі `MergeBase.*` (`ChipModules/`, `FieldModules/`)**: Опційні модулі з власними збірками й умовними дефайнами (`MergeBase.Merge2`, `MergeBase.Container`, `MergeBase.Generator`, `MergeBase.PowerBooster`, `MergeBase.VisualField`).
+- **`MergeCommon` та `MergeClassic`**: Повторно використовувані ігрові модулі (`TapEvolution`, `WaitEvolution`, `LockedArea`, `VScripting`) та готова 2D-реалізація класичної сцени (`MergeClassicLifetimeScope`, `MergeClassicInitializer`, `FieldInitializeCommand`).
 
 ## Dependency Injection (VContainer)
 Ми використовуємо **VContainer** для керування залежностями.
-- **LifetimeScope**: `MergeClassicLifetimeScope` та `IsoMergeLifetimeScope` реалізують інтерфейс `IMergeLifetimeScope` і є точками конфігурації для відповідних сцен MergeClassic та IsoMerge. Тут реєструються дані рівня (`FieldData`, `ChipDataCollection`), а також визначається тип клітинки (`CellType`). `FieldData` може бути призначено динамічно (наприклад, у тестах).
+- **LifetimeScope**: `MergeClassicLifetimeScope` та `IsoMergeLifetimeScope` реалізують інтерфейс `IMergeLifetimeScope` і є точками конфігурації для відповідних сцен MergeClassic та IsoMerge. Тут реєструються дані рівня (`IFieldData` / `FieldData`, `IChipDataCollection` / `ChipDataCollection`), а також визначається тип клітинки (`CellType`). `FieldData` може бути призначено динамічно (наприклад, у тестах).
 - **Initialization**: `MergeClassicInitializer` та `IsoMergeInitializer` виступають як Entry Point. Вони отримують через конструктор ключові інтерфейси (`IFieldGrid`, `IFieldEventHandler`, `IChipFactory`, `IInputManager`) та ініціалізують поле через послідовність викликів `IFieldInitializeCommand` (`CreateField<Cell>()` або `CreateField<IsoCell>()`, `lockedAreaManager.Initialize()`, `CreateLevelVisual()`, `CreateVScripting()`, `LoadChips()`, `InitCamera()`).
 - **Component Injection**: Всі ігрові сервіси та логічні класи отримують залежності через `[Inject]` або конструктор.
 
 ## Core Interfaces & Implementations
-Основні абстракції системи та їх реалізації:
+Основні абстракції системи (папка `MergeCore/Scripts/VContainer` та базові контракти `MergeCore`) та їх реалізації:
 
 ### Grid & Data
-- **`ICell`** (Інтерфейс)
+- **`ICell`** -> `Cell`, `BlockedCell`
   - **Призначення**: Абстракція ігрової клітинки.
   - **Відповідальність**: Надання координат (`CellPosition`), доступ до розміщеного чіпа та управління візуальним станом (наприклад, підсвітка). Дозволяє реалізувати різні типи полів (прямокутні, ізометричні тощо), не змінюючи логіку ядра.
 
+- **`IFieldData`** -> `FieldData` (`MergeCore/Scripts/Field/Data/IFieldData.cs`)
+  - **Призначення**: Контракт конфігурації рівня/поля (`FieldSize`, `Cells`, `ChipDataCollection`, `BlockedCells`, `ModuleDatas`), що дозволяє модулям і редактору працювати з полем без прив'язки до `ScriptableObject`-реалізації `MergeBase.FieldData`.
+
+- **`IChipData` / `IChipDataCollection` / `IChipRuntimeData`** -> `ChipData`, `ChipDataCollection`, `ChipRuntimeData` (`MergeCore/Scripts/Chips/Data/`)
+  - **Призначення**: Контракти статичної конфігурації фішки (`PrefabLink`, `Size`, `ModuleDatas`, `Clone`), каталогу фішок (`GetChipData(string)`) та рантайм-стану (`EffectEnables`, `EffectDestroyingData`, `ModuleRuntimeDatas`).
+
+- **`IMergeProjectSettings` / `ITestSettings`** -> `MergeProjectSettings`, `TestSettings` (`MergeCore/Scripts/Settings/`)
+  - **Призначення**: Контракти налаштувань проєкту (`ChipDataBase`, `DefaultModuleDatas`, шляхи шаблонів) та конфігурації інтеграційних тестів (`TestScenePrefab`, `DebugModeNotFinished`).
+
 - **`IFieldGrid`** -> `FieldGrid`
   - **Призначення**: Управління станом сітки (2D масив `ICell`).
-  - **Відповідальність**: Динамічне створення комірок через `CreateCells<TCell>(FieldData)` (`AddComponent<TCell>()` із VContainer-ін'єкцією замість інстанціювання префабу, та `BlockedCell` для заблокованих клітинок), валідація координат, перевірка заблокованих зон (`HasBlockedCells`), низькорівневі операції розміщення чіпів (`SetChipInCell`), надання посилання на кореневий `Transform` сітки (`transform`), обчислення світових координат клітини чи чіпа (`GetCellWorldPosition`) з урахуванням розміру фішки та якоря `MainCell`, а також отримання клітинок прямокутної області (`GetCells`) у списки або хеш-сети без зайвих алокацій.
+  - **Відповідальність**: Динамічне створення комірок через `CreateCells<TCell>(IFieldData)` (`AddComponent<TCell>()` із VContainer-ін'єкцією замість інстанціювання префабу, та `BlockedCell` для заблокованих клітинок), валідація координат, перевірка заблокованих зон (`HasBlockedCells`), низькорівневі операції розміщення чіпів (`SetChipInCell`), надання посилання на кореневий `Transform` сітки (`transform`), обчислення світових координат клітини чи чіпа (`GetCellWorldPosition`) з урахуванням розміру фішки та якоря `MainCell`, а також отримання клітинок прямокутної області (`GetCells`) у списки або хеш-сети без зайвих алокацій.
   - **Деталь `SetChipInCell`**: При встановленні чіпа `FieldGrid` призначає `chip.CellPosition` до `IChipChangeNotifier.Enqueue(...)`, щоб підписники отримували подію вже з актуальними координатами. При очищенні спочатку скидає occupancy (`ClearCells`), потім enqueue події `oldChip -> null`.
 
 - **`IMergeLifetimeScope`** (Інтерфейс)
   - **Призначення**: Уніфікований доступ до конфігурації LifetimeScope в MergeClassic та IsoMerge.
-  - **Відповідальність**: Дозволяє Editor- та Runtime-інструментам динамічно зчитувати та записувати `FieldData`, отримувати тип клітинки `CellType`, безпечно перевіряти життєздатність об'єкта та позначати його як змінений через `UnityObject` (`UnityEngine.Object`), а також отримувати доступ до контейнера `IObjectResolver` без жорсткої залежності від конкретної реалізації LifetimeScope.
+  - **Відповідальність**: Дозволяє Editor- та Runtime-інструментам динамічно зчитувати та записувати `IFieldData`, отримувати тип клітинки `CellType`, безпечно перевіряти життєздатність об'єкта та позначати його як змінений через `UnityObject` (`UnityEngine.Object`), а також отримувати доступ до контейнера `IObjectResolver` без жорсткої залежності від конкретної реалізації LifetimeScope.
 
 - **`IFieldInitializeCommand`** -> `FieldInitializeCommand`
   - **Призначення**: Команда ініціалізації рівня.
-  - **Відповідальність**: Створення логічної сітки клітинок (`CreateField<TCell>()` → `fieldGrid.CreateCells<TCell>()`), створення візуальної сітки (`CreateLevelVisual`), інстанціювання префабу Visual Scripting (`CreateVScripting`), завантаження початкових чіпів (`LoadChips`) та ініціалізація камери (`InitCamera`). Отримує `FieldData`, `ChipDataCollection` та `IMergeCamera` через Injection.
+  - **Відповідальність**: Створення логічної сітки клітинок (`CreateField<TCell>()` → `fieldGrid.CreateCells<TCell>()`), створення візуальної сітки (`CreateLevelVisual`), інстанціювання префабу Visual Scripting (`CreateVScripting`), завантаження початкових чіпів (`LoadChips`) та ініціалізація камери (`InitCamera`). Отримує `IFieldData`, `IChipDataCollection` та `IMergeCamera` через Injection.
 
 - **`IChipChangeNotifier`** -> `DeferredChipChangeNotifier`
   - **Призначення**: Агрегація змін клітинок (реалізацій `ICell`) протягом кадру та єдиний `Flush` у `LateUpdate`.
@@ -46,12 +62,12 @@
   - **Відповідальність**: Ініціалізація заблокованих ділянок, блокування комірок, реєстрація візуальних ефектів, розблокування ділянок та спавн відкладених фішок. Детально описано у [Locked Areas](../../../../MergeCommon/Docs/UA/Features/LockedAreas.md).
 
 - **`IChipCollections`** -> `ChipCollections`
-  - **Призначення**: Централізований реєстр усіх активних фішок на полі, згрупованих за типом даних, а також надання високопродуктивних відфільтрованих індексів і точки розширення для модульних колекцій.
-  - **Відповідальність**: Збереження `AllChipsByData`, а також підтримка актуальності словників `MergeableChipsByData` (фішки, доступні як цілі для злиття) та `MovableChipsByData` (рухомі фішки з незаблокованими клітинками). Оновлюється при створенні/знищенні фішок та через події зміни блокувань (`OnChipBlockingChanged`). Дозволяє модулям реєструвати власні обробники подій (`RegisterHandler` / `UnregisterHandler` для `IChipCollectionHandler`) та кастомні колекції (`RegisterCollection` / `UnregisterCollection`). Надає методи `GetCollection(ChipCollectionType)` та `GetCollection(ChipData, ChipCollectionType)` для отримання відфільтрованих списків за `ChipCollectionType` enum (`All`, `Mergeable`, `Movable` або зареєстровані модулями типи, наприклад `Fillable`).
+  - **Призначення**: Централізований реєстр усіх активних фішок на полі, згрупованих за `IChipData`, а також надання високопродуктивних відфільтрованих індексів і точки розширення для модульних колекцій.
+  - **Відповідальність**: Збереження `AllChipsByData`, а також підтримка актуальності словників `MergeableChipsByData` (фішки, доступні як цілі для злиття) та `MovableChipsByData` (рухомі фішки з незаблокованими клітинками). Оновлюється при створенні/знищенні фішок та через події зміни блокувань (`OnChipBlockingChanged`). Дозволяє модулям реєструвати власні обробники подій (`RegisterHandler` / `UnregisterHandler` для `IChipCollectionHandler`) та кастомні колекції (`RegisterCollection` / `UnregisterCollection`). Надає методи `GetCollection(ChipCollectionType)` та `GetCollection(IChipData, ChipCollectionType)` для отримання відфільтрованих списків за `ChipCollectionType` enum (`All`, `Mergeable`, `Movable` або зареєстровані модулями типи, наприклад `Fillable`).
 
 - **`IChipCollectionHandler`** -> `ContainerCollectionHandler` (у збірці `MergeBase.Container`)
-  - **Призначення**: Точка розширення `ChipCollections` для супроводження модульних колекцій фішок без прямих залежностей ядра (`Core`) від конкретних модулів.
-  - **Відповідальність**: Реалізує синхронні колбеки життєвого циклу `OnChipAdded`, `OnChipRemoved`, `OnChipBlockingChanged`. Наприклад, `ContainerCollectionHandler` підтримує словник `FillableChipsByData` (контейнери, що очікують наповнення) та реєструє його в `IChipCollections` під ключем `ChipCollectionType.Fillable`.
+  - **Призначення**: Точка розширення `ChipCollections` для супроводження модульних колекцій фішок без прямих залежностей ядра (`MergeCore` / `MergeBase`) від конкретних модулів.
+  - **Відповідальність**: Реалізує синхронні колбеки життєвого циклу `OnChipAdded`, `OnChipRemoved`, `OnChipBlockingChanged`. Наприклад, `ContainerCollectionHandler` підтримує словник `FillableChipsByData` (`Dictionary<IChipData, List<IChip>>`, контейнери, що очікують наповнення) та реєструє його в `IChipCollections` під ключем `ChipCollectionType.Fillable`.
 
 ### Logic & Interaction
 - **`IInputManager`** -> `InputManager`
@@ -97,6 +113,14 @@
   - **Призначення**: Пошук сусідніх чіпів навколо клітинки з урахуванням розміру чіпа.
   - **Відповідальність**: Allocation-free ітерація по 4 границях bounding box чіпа, збір унікальних сусідів через `HashSet<IChip>`. Використовується `DraggableChipLogic` для `NotifyNeighborsOfInteraction`.
 
+- **`IInputBlocker`** -> `TutorialInputBlocker` (через `ITutorialInputBlocker` у збірці `MergeCommon.VScripting`)
+  - **Призначення**: Контракт лише для читання (`MergeCore/Scripts/VContainer/Input/IInputBlocker.cs`), що обмежує тап і перетягування на полі під час активних сценаріїв або туторіалів.
+  - **Відповідальність**: Надає властивості `IsBlocked`, `AllowedStart`, `AllowedEnd` та `IsTapMode`. Інжектується в `FieldEventHandler` та `DraggableChipLogic` для фільтрації допустимого вводу без залежності `MergeBase` від модулів туторіалу.
+
+- **`IHintService`** -> `HintService`
+  - **Призначення**: Централізований сервіс керування відображенням візуальних підказок (`MergeCore/Scripts/VContainer/Chips/IHintService.cs`).
+  - **Відповідальність**: Підтримує набір активних джерел пригнічення (`AddSuppressor` / `RemoveSuppressor`) та надає метод `CanShowHint()`. Інжектується в `HintEffect`, `ContainerHintEffect` та `TutorialManager`, щоб приховувати підказки під час активного туторіала або модальних станів.
+
 - **`IChipLiftController`** -> `ChipLiftController`
   - **Призначення**: Керування висотою підйому фішки (Lift Height) над полем.
   - **Відповідальність**: Запуск та зупинка корутин плавного підйому та опускання фішки, збереження поточного значення висоти та оновлення ефекту тіні (`IShadowEffect`). Використовується в `IChip`/`Chip`, `ICell`/`Cell` та `DraggableChipLogic`.
@@ -120,9 +144,10 @@
 - **`IEffect`**: Базовий інтерфейс для всіх ефектів фішок (активація, тригери, зміна комірок).
 - **`IEffectHint`**: Спеціалізований інтерфейс для відтворення візуальних підказок (Hint) на фішках.
 - **`IEffectContainerHint`**: Спеціалізований інтерфейс для візуалізації `ContainerModule`, розширює `IEffectHint` методом `UpdateElements`.
-- **`IEffectGeneratorCharging`**: Спеціалізований інтерфейс для візуалізації зарядки `ChipGenerator`, розширює `IEffect` методом `OnCharging`.
-- **`IEffectPowerBoosterJoin`**: Спеціалізований інтерфейс для join-візуалізації бустера (`OnJoin`, `OnLeave`, `Show`) між `ChipPowerBooster` та `IPowerBoosterTarget`.
+- **`IChargingEffect`**: Спеціалізований інтерфейс для візуалізації зарядки (`GeneratorModule`, `WaitEvolutionModule`), розширює `IEffect` методом `OnCharging(float progress)`.
+- **`IEffectPowerBoosterJoin`**: Спеціалізований інтерфейс для join-візуалізації бустера (`OnJoin`, `OnLeave`, `Show`) між `PowerBoosterModule` та `IPowerBoosterTarget`.
 - **`IShadowEffect`**: Спеціалізований інтерфейс для постійного ефекту тіні під фішкою, розширює `IEffect` методом `OnHeightChanged` для динамічної зміни зміщення та масштабу тіні.
+- **`ICombinedBlockingState` / `IEffectBlockingSettings` / `IEffectDestroyingSettings`**: Контракти в `MergeCore/Scripts/Effects/Blocking` для агрегованого стану блокувань чіпа (`CombinedBlockingState`), налаштувань обмежень ефекту (`EffectBlockingSettings`) та правил поступового руйнування (`EffectDestroyingSettings`, прогрес у `EffectDestroyingRuntimeData`).
 - **`IChipMaterialController`** -> `ChipMaterialController`: Інтерфейс та компонент для керування спільними матеріалами (`sharedMaterial`) та параметрами через `MaterialPropertyBlock` на рендерерах фішки, що забезпечує коректну роботу шейдерних ефектів зі збереженням статичного та динамічного батчингу.
 - **`IChipSortingLayer`**: Контракт для управління шарами сортування (Sorting Layers) декількох рендерерів фішки. Дозволяє автоматично коригувати `sortingOrder` під час переміщення (`MovingOrderOffset`), під впливом активних візуальних ефектів (`EffectSortingData`), анімаційних тригерів (`AnimationsSortingData`), а також підтримує примусовий ручний оверрайд сортингу (`SetSortingOrderOverride`), зберігаючи відносний порядок рендерерів.
 - **`InterfaceRef<T>`**: Ми використовуємо спеціальну серіалізовану обгортку (`EffectRef`, `EffectContainerHintRef`, `EffectHintRef`, `EffectPowerBoosterJoinRef`, `ChipLiftControllerRef`, `ChipMaterialControllerRef`, `ShadowEffectRef` тощо) для призначення MonoBehaviour, що реалізують інтерфейси, прямо в інспекторі Unity, забезпечуючи типізацію та модульність.
@@ -187,18 +212,19 @@
 `FieldData` описує початковий стан поля. Кожна клітинка представлена структурою `CellData`:
 - **ChipSpawnData**: Містить дані фішки (**ChipId**) та масив активних blocker-ефектів (**BlockerEffectIds**, наприклад `EffectConsts.Blockers.MoveLockedEffect`).
 - **BlockedCells**: Масив координат (`Vector2Int[]`), які визначають заблоковані клітинки на рівні, що ініціалізуються як непрохідні.
-- **IFieldModuleData**: Базовий інтерфейс для конфігурацій модулів поля (`FieldData.moduleDatas`). Підтримує поліморфну серіалізацію через `[SerializeReference] List<IFieldModuleData>`, методи `GetModuleData<T>()`, `HasModuleData<T>()`, `HasModuleData(Type)`, `AddModuleData` та `RemoveModuleData`. Модулі можуть реалізовувати валідацію через default interface method `Validate(FieldData fieldData, List<string> errors)`, яка викликається у `FieldData.ValidateLevel`. Зокрема, візуальне оформлення поля підключається через модуль [`VisualFieldData`](../Features/VisualField.md).
+- **IFieldModuleData**: Базовий інтерфейс для конфігурацій модулів поля (`FieldData.moduleDatas`). Підтримує поліморфну серіалізацію через `[SerializeReference] List<IFieldModuleData>`, методи `GetModuleData<T>()`, `HasModuleData<T>()`, `HasModuleData(Type)`, `AddModuleData` та `RemoveModuleData`. Модулі можуть реалізовувати валідацію через default interface method `Validate(IFieldData fieldData, List<string> errors)`, яка викликається у `FieldData.ValidateLevel`. Зокрема, візуальне оформлення поля підключається через модуль [`VisualFieldData`](../Features/VisualField.md).
 - **Позиція**: Координати якоря (top-left) для розміщених фішок у `CellData`.
-- **Розташування в коді**: `FieldData` і `ChipSpawnData` знаходяться в `Core/Scripts/Field/Data`, `IFieldModuleData` — у `Core/Scripts/Field/Data/ModuleData`.
+- **Розташування в коді**: `FieldData` знаходиться в `MergeBase/Scripts/Field/Data`, `IFieldData`, `CellData`, `IFieldModuleData` — у `MergeCore/Scripts/Field/Data`, `ChipSpawnData` — у `MergeCore/Scripts/Chips/Data`.
 
 ### Runtime State
-У грі інформація про активні blocker-ефекти зберігається у `ChipRuntimeData.EffectEnables` (`List<int>`). Цей список використовується як індикатор стану — `Chip.InitEffects()` та `UpdateVisual()` активують ефекти, чиї ID є в списку. А вже сам ефект, маючи `EffectBlockingSettings`, передає конкретні заборони до загального `CombinedBlockingState` чіпа (з яким вже працює ігрова логіка). Додатково, `EffectDestroyingData` (`Dictionary<int, EffectDestroyingRuntimeData>`) трекає прогрес руйнування ефектів при сусідніх злиттях. Це дозволяє динамічно змінювати стан фішок (наприклад, розблокувати після виконання певних умов), розмежовуючи візуальні ефекти та логіку блокування.
+У грі інформація про активні blocker-ефекти зберігається у `ChipRuntimeData.EffectEnables` (`List<int>`, контракт `IChipRuntimeData`). Цей список використовується як індикатор стану — `Chip.InitEffects()` та `UpdateVisual()` активують ефекти, чиї ID є в списку. А вже сам ефект, маючи `IEffectBlockingSettings`, передає конкретні заборони до загального `ICombinedBlockingState` чіпа (з яким вже працює ігрова логіка). Додатково, `EffectDestroyingData` (`Dictionary<int, EffectDestroyingRuntimeData>`) трекає прогрес руйнування ефектів при сусідніх злиттях. Це дозволяє динамічно змінювати стан фішок (наприклад, розблокувати після виконання певних умов), розмежовуючи візуальні ефекти та логіку блокування.
 
 ## Editor Tools
 Ми надаємо інструменти редактора для полегшення процесу створення та налаштування контенту.
 - **[Level Editor](../Editors.md)**: Візуальний редактор рівнів та Scene View Overlay toolbar (`LevelEditorOverlay`), що дозволяє налаштовувати сітку, малювати заблоковані зони та розміщувати фішки безпосередньо у Scene View.
-- **Property Drawers**: Атрибути `[ChipSelector]` та `[EffectBlockerSelector]` інтегровані в `ChipSpawnData` для зручного вибору ID фішок та ефектів прямо в інспекторі.
-- **Merge Toolkit**: Редактор `ChipData` (`MergeToolkitWindow`), який підтримує редагування `moduleDatas` (включно з поліморфними типами `IChipModuleData`), налаштування проєкту (`Project Settings`) та створення нових проєктів (`New Project`).
+- **EffectRegistry (`MergeCore.Editor`)**: Реєстр редактора, який автоматично збирає через `TypeCache` усі константи `[EffectDefinition]` та `[EffectBlockerDefinition]` із усіх збірок (без залежності модулів від `MergeBase`), валідує унікальність імен та ID і забезпечує роботу інспекторних списків.
+- **Property Drawers**: Атрибути `[ChipSelector]`, `[EffectSelector]` та `[EffectBlockerSelector]` інтегровані в `ChipSpawnData` та модулі для зручного вибору ID фішок та ефектів прямо в інспекторі.
+- **Merge Toolkit**: Редактор `ChipData` (`MergeToolkitWindow`), який підтримує редагування `moduleDatas` (включно з поліморфними типами `IChipModuleData`), налаштування проєкту (`MergeProjectSettings` / `IMergeProjectSettings`) та створення нових проєктів (`NewMergeProjectWindow` / `IMergeTemplateSettings`).
 - **Undo/Redo (Command Pattern)**: Всі дії в редакторі інкапсульовані в об'єкти команд (`IEditorCommand`). Це дозволяє реалізувати надійну систему скасування та повторення дій, запобігаючи втраті прогресу при помилках редагування.
 - **Validation**: Система автоматичної перевірки цілісності даних рівня перед збереженням.
 

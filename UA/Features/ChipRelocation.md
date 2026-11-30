@@ -78,8 +78,8 @@
 ```csharp
 public struct ChipMoveAction
 {
-    public Chip ChipToMove;
-    public Cell FromCell; // Початкова MainCell
-    public Cell ToCell;   // Цільова MainCell
+    public IChip ChipToMove;
+    public ICell FromCell; // Початкова MainCell
+    public ICell ToCell;   // Цільова MainCell
 }
 ```

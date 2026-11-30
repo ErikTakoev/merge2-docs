@@ -138,7 +138,7 @@ Project uses ScriptableObjects for storing level state and metadata.
 - **FieldChipData**: Contains chip data (**ChipId**) and array of active blocker effects (**BlockerEffectIds**, for example `EffectConsts.Blockers.MoveLockedEffect`).
 - **BlockedCells**: Array of coordinates (`Vector2Int[]`) defining blocked cells on the level, which are initialized as impassable cells.
 - **Position**: Anchor coordinates (top-left) for placed chips within `CellData`.
-- **Code location**: `FieldData` and `FieldChipData` are located in `Core/Scripts/Field/Data`.
+- **Code location**: `FieldData` is located in `MergeBase/Scripts/Field/Data`, `ChipSpawnData` in `MergeCore/Scripts/Chips/Data`.
 
 ### Runtime State
 In game, information about active blocker effects is stored in `ChipRuntimeData.EffectEnables` (`List<int>`). This list is used as state indicator — `Chip.InitEffects()` and `UpdateVisual()` activate effects whose IDs are in list. Then the effect itself, having `EffectBlockingSettings`, passes specific restrictions into chip global `CombinedBlockingState` (which gameplay logic already uses). Additionally, `EffectDestroyingData` (`Dictionary<int, EffectDestroyingRuntimeData>`) tracks effect destruction progress on neighboring merges. This allows dynamically changing chip states (for example, unlocking after specific conditions), separating visual effects and blocking logic.

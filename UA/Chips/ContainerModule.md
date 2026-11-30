@@ -25,7 +25,7 @@
 
 **Власні властивості**:
 - **`containers`**: Словник (`Dictionary<ContainerInfo, int>`), що відслідковує поточний прогрес заповнення кожної вимоги.
-  - **Ключ (`ContainerInfo`)**: Визначення вимоги (посилання на `RequiredChip` типу `ChipData`, необхідна кількість `Count`).
+  - **Ключ (`ContainerInfo`)**: Визначення вимоги (посилання на `RequiredChip` типу `IChipData`, необхідна кількість `Count`).
   - **Значення (`int`)**: Поточна кількість зібраних предметів для цієї вимоги.
   - **Завершення**: Коли вимога виконана повністю (лічильник досягає `ContainerInfo.Count`), вона видаляється зі словника. Коли словник порожній — контейнер вважається заповненим.
   - **Конструктори `ContainerInfo`**: Клас має два конструктори — порожній (для Unity-серіалізації в Inspector) та параметризований `ContainerInfo(ChipData requiredChip, int count = 1)` для створення вимог у runtime-коді (наприклад, при клонуванні `ChipData` у тестах або динамічному формуванні вимог контейнера).
@@ -34,10 +34,10 @@
 
 ### 1.2. `ContainerCollectionHandler.cs` (Collections)
 Клас `ContainerCollectionHandler` реалізує `IChipCollectionHandler`, `IInitializable` та `IDisposable`, інкапсулюючи індекс заповнюваних контейнерів у збірці `MergeBase.Container`:
-- Підтримує словник `FillableChipsByData` (`Dictionary<ChipData, List<IChip>>`), де ключ — `ChipData` необхідної фішки, а значення — список активних контейнерів із незаблокованими клітинками та `BlockingState.CanBeFilled == true`.
+- Підтримує словник `FillableChipsByData` (`Dictionary<IChipData, List<IChip>>`), де ключ — `IChipData` необхідної фішки, а значення — список активних контейнерів із незаблокованими клітинками та `BlockingState.CanBeFilled == true`.
 - При ініціалізації реєструє себе як обробник життєвого циклу (`chipCollections.RegisterHandler(this)`) та реєструє словник під ключем `ChipCollectionType.Fillable` (`chipCollections.RegisterCollection(ChipCollectionType.Fillable, fillableChipsByData)`).
 - При `Dispose()` відписує колекцію та обробник від `IChipCollections`.
-- Через `OnContainerRequirementsChanged(ContainerModule, ChipData)` точково видаляє контейнер із ключа виконаної вимоги без перебирання всього словника.
+- Через `OnContainerRequirementsChanged(ContainerModule, IChipData)` точково видаляє контейнер із ключа виконаної вимоги без перебирання всього словника.
 
 ### 2. Drag-and-Drop Interaction (`CanInteract` & `OnInteract`)
 Логіка взаємодії при перетягуванні реалізована безпосередньо у `ContainerModule` як частина контракту `IChipModule`:

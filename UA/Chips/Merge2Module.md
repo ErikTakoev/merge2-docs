@@ -32,8 +32,8 @@
     - Кожен `ChipSpawnData` задає `ChipId` та опціональний масив `BlockerEffectIds` для початкових блокер-ефектів.
 - **Ключові методи**:
   - `Init()`: Ініціалізує всі `EvolutionProvider` у `Combinations` (зокрема попередньо обчислює суми ваг у `RandomEvolutionProvider`).
-  - `MergeableChips`: Повертає сумісні `ChipData` з валідними комбінаціями для підказок.
-  - `TryGetEvolutionProvider(ChipData otherChip, out IChipEvolutionProvider provider)` / `CanMerge(ChipData otherChip)`: Перевіряють сумісність без передчасного виклику `GetEvolutionChips()`.
+  - `MergeableChips`: Повертає сумісні `IChipData` з валідними комбінаціями для підказок.
+  - `TryGetEvolutionProvider(IChipData otherChip, out IChipEvolutionProvider provider)` / `CanMerge(IChipData otherChip)`: Перевіряють сумісність без передчасного виклику `GetEvolutionChips()` (порівняння за посиланням `ReferenceEquals`).
 
 ### 3. `MergeAvailableEffect.cs` (Visual Effect)
 Компонент ефекту ([MergeAvailableEffect.cs](../../../ChipModules/Merge2/Scripts/Effects/MergeAvailableEffect.cs)), що наслідує `Effect` під ключем `EffectConsts.MergeAvailable` та налаштовується через `ChipEffectsData.OtherEffects`. Відстежує внутрішній стан `isActive` для запобігання дубльованим викликам `Activate` та `Deactivate` під час `OnInteractionUnderCellChanged`. Детальніше див. [Visual Effects](../Visuals/Effects.md#1-merge-available).
