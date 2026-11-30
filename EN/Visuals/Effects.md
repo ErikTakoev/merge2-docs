@@ -7,7 +7,7 @@ This document describes the visual feedback system used to provide player feedba
 ## Base System
 
 ### `EffectConsts.cs`
-Centralized registry of integer constant identifiers for all effects in the system. Instead of storing references to individual effect fields, the system uses a `Dictionary<int, IEffect>` with constant keys.
+Centralized registry of integer constant identifiers (`Expecto.MergeBase.Effects.EffectConsts` in the `MergeBase.Effects` assembly, `Assets/Expecto/MergeBase/Features/Effects/Scripts`) for all built-in effects in the system. Instead of storing references to individual effect fields, the system uses a `Dictionary<int, IEffect>` with constant keys.
 
 **Base Effects (1–7)**:
 

@@ -4,6 +4,8 @@
 
 The cell observation system is a key component of the Merge2 architecture, allowing game objects (chips) and services to effectively react to field state changes. It provides deferred event dispatching, which minimizes redundant calculations and ensures state stability during logic processing.
 
+The module is located in `Features/CellSubscriber/` under namespace `Expecto.MergeBase.CellSubscriber` and standalone assembly `MergeBase.CellSubscriber` (without `defineConstraints`, depending only on `MergeCore`).
+
 ## Core Components
 
 The system consists of three key entities:
@@ -20,14 +22,14 @@ A lightweight structure (struct) describing a single change in a specific grid c
     - `ChipRemoved`: true if a chip was removed or moved from the cell.
     - `ChipReplaced`: true if one chip was replaced by another within the same cell.
 
-### 2. [DeferredChipChangeNotifier](../../../Scripts/VContainer/Field/DeferredChipChangeNotifier.cs)
+### 2. [DeferredChipChangeNotifier](../../../Features/CellSubscriber/Scripts/DeferredChipChangeNotifier.cs)
 An event aggregator that accumulates all changes during the current frame.
 
 - **Deferred Processing**: Instead of immediate event dispatch upon every change (which could lead to dozens of calls during complex moves/merges), events are gathered in a `pending` queue.
 - **Event Collapse**: If the same cell (`ICell` implementation) changes multiple times in one frame, the system automatically merges these changes into one event, keeping the very first `OldChip` and the final `NewChip`.
 - **Flush**: Called once at the end of the frame (usually in `LateUpdate`), publishing the entire batch of events at once.
 
-### 3. [CellObserverManager](../../../Scripts/Field/Cells/CellObserverManager.cs)
+### 3. [CellObserverManager](../../../Features/CellSubscriber/Scripts/CellObserverManager.cs)
 Central manager that controls `ICellSubscriber` subscriptions and is responsible for accurate event delivery.
 
 - **Two-way Indexing**:
@@ -66,7 +68,7 @@ The system is designed to work under high-intensity change conditions:
 
 The primary usage mechanism is implementing the `ICellSubscriber` interface.
 
-### CellSubscriber
+### [CellSubscriber](../../../Features/CellSubscriber/Scripts/CellSubscriber.cs)
 Base component that allows a chip to "see" its neighbors.
 - Automatically subscribes to all cells around the chip (considering its size).
 - Resubscribes when the chip moves to a new position.

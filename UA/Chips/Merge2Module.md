@@ -25,7 +25,7 @@
 ### 2. `ChipMerge2Data.cs` (Configuration)
 Конфігураційний клас ([ChipMerge2Data.cs](../../../ChipModules/Merge2/Scripts/Data/ChipMerge2Data.cs)), що реалізує `IChipModuleData` та зберігається у `ChipData.moduleDatas`:
 - **`Combinations`** (`MergeCombination[]`): Масив правил злиття, де кожний запис `MergeCombination` містить:
-  - **`TargetChip`** (`ChipData`): Партнер, із яким дозволено злиття.
+  - **`TargetChip`** (`IChipData`, серіалізується через `ChipDataRef` у полі `targetChip`): Партнер, із яким дозволено злиття.
   - **`EvolutionProvider`** (`IChipEvolutionProvider`, `[SerializeReference]`): Поліморфна стратегія результату:
     - **`ConstantEvolutionProvider`**: Фіксований список `Chips` (`List<ChipSpawnData>`). Перший елемент (`Chips[0]`) стає основним результатом (із підтримкою збільшення розміру та релокації), решта (`Chips[1..]`) спавняться поруч.
     - **`RandomEvolutionProvider`**: Ваговий випадковий вибір (`WeightedProviderEntry[]`) серед вкладених провайдерів `IChipEvolutionProvider`. Результат кешується у `LastResult` до виклику `Confirm()`, тому при невдалій спробі злиття (наприклад, через брак місця) повторна спроба повертає той самий результат.

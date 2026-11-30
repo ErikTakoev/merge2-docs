@@ -7,7 +7,7 @@
 ## Base System
 
 ### `EffectConsts.cs` та `EffectRegistry.cs`
-Централізований реєстр вбудованих цілочисельних констант-ідентифікаторів (`Expecto.MergeBase.EffectConsts`) та модульних констант для всіх ефектів у системі. Замість зберігання посилань на окремі поля ефектів, система використовує словник `Dictionary<int, IEffect>` з ключами-константами. Модулі, що залежать лише від `MergeCore`, можуть реєструвати власні константи через `[EffectDefinition]` / `[EffectBlockerDefinition]` (простір імен `Expecto.MergeCore`) у власних класах виду `<Module>EffectConsts` (наприклад, `TapEvolutionEffectConsts`, `LockedAreaEffectConsts`).
+Централізований реєстр вбудованих цілочисельних констант-ідентифікаторів (`Expecto.MergeBase.Effects.EffectConsts` у збірці `MergeBase.Effects`, `Assets/Expecto/MergeBase/Features/Effects/Scripts`) та модульних констант для всіх ефектів у системі. Замість зберігання посилань на окремі поля ефектів, система використовує словник `Dictionary<int, IEffect>` з ключами-константами. Модулі, що залежать лише від `MergeCore` (і за потреби від `MergeBase.Effects` без `MergeBase`), можуть реєструвати власні константи через `[EffectDefinition]` / `[EffectBlockerDefinition]` (простір імен `Expecto.MergeCore`) у власних класах виду `<Module>EffectConsts` (наприклад, `TapEvolutionEffectConsts`, `LockedAreaEffectConsts`).
 
 **Базові та модульні ефекти (1–14)**:
 

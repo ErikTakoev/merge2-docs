@@ -73,7 +73,7 @@
   ```
 
 ### Effect Constants (EffectConsts)
-Вся система ефектів використовує централізовані цілочисельні константи, що визначені у [EffectConsts.cs](../../../Scripts/Effects/EffectConsts.cs):
+Вся система ефектів використовує централізовані цілочисельні константи, що визначені у [EffectConsts.cs](../../../Features/Effects/Scripts/EffectConsts.cs) (`Expecto.MergeBase.Effects`):
 - **Базові ефекти (1–13)**: `MergeAvailable`, `CellHighlight`, `ContainerRequirements`, `GeneratorCharged`, `GeneratorCharging`, `PBoosterConnectorCells`, `PBoosterJoin`, `ShadowEffect`, `MergeLight`, `MergeHint`, `TapHint`, `GlowEffect`, `SepiaEffect`
 - **Blocker-ефекти (101+)** — `EffectConsts.Blockers`: `BoxEffect` (101), `WebEffect` (102), `MoveLockedEffect` (103), `BoxAndWebEffect` (104)
 - **Утиліти**: `GetIdByName(string)` — резолв рядкової назви в ID через словник `nameToId`

@@ -25,8 +25,8 @@ Blocking configuration contract that defines allowed actions on chip:
 - **`HideEffectIds`** (`HashSet<int>`): Set of effect IDs that must be hidden when blocking is active.
 
 **Implementations**:
-- **`EffectBlockingSettings`** (`ScriptableObject`): Serialized configuration set in Inspector. `hideEffectIds` field (int[]) is directly configured via `[EffectSelector]` attribute and cached in `HideEffectIds`.
-- **`CombinedBlockingState`**: Runtime aggregate of all active `IEffectBlockingSettings` on chip. `ApplyBlock` uses AND logic for bool flags and OR for `IsLittleChip`. `RemoveBlock` triggers full `Recalculate` from all remaining blocks. `HideEffectIds` is union of all active ones.
+- **`EffectBlockingSettings`** (`ScriptableObject`, `Expecto.MergeBase.Effects` in `MergeBase.Effects`): Serialized configuration set in Inspector. `hideEffectIds` field (int[]) is directly configured via `[EffectSelector]` attribute and cached in `HideEffectIds`.
+- **`CombinedBlockingState`** (`Expecto.MergeBase.Effects` in `MergeBase.Effects`): Runtime aggregate of all active `IEffectBlockingSettings` on chip. `ApplyBlock` uses AND logic for bool flags and OR for `IsLittleChip`. `RemoveBlock` triggers full `Recalculate` from all remaining blocks. `HideEffectIds` is union of all active ones.
 
 ---
 
@@ -35,7 +35,7 @@ Blocking configuration contract that defines allowed actions on chip:
 Effect destruction system allows effects to be progressively destroyed during neighboring merges.
 
 ### Configuration
-- **`EffectDestroyingSettings`** (`ScriptableObject`): Effect destruction settings.
+- **`EffectDestroyingSettings`** (`ScriptableObject`, `Expecto.MergeBase.Effects` in `MergeBase.Effects`): Effect destruction settings.
   - `AdditionalStates` (`string[]`): Array of additional state/trigger names played sequentially on neighboring merges before full effect destruction.
   - `Priority` (int): Priority among active destroying effects; highest is processed first.
 

@@ -27,8 +27,8 @@
 - **`HideEffectIds`** (`HashSet<int>`): Набір ID ефектів, які повинні бути приховані при активному блокуванні.
 
 **Реалізації та контракти**:
-- **`EffectBlockingSettings`** (`ScriptableObject`, реалізує `IEffectBlockingSettings`): Серіалізована конфігурація, що налаштовується в Inspector. Поле `hideEffectIds` (int[]) напряму конфігурується через атрибут `[EffectSelector]` і кешується у `HideEffectIds`.
-- **`ICombinedBlockingState` / `CombinedBlockingState`**: Контракт (`MergeCore`) та runtime-агрегат усіх активних `IEffectBlockingSettings` на чіпі. `ApplyBlock` використовує AND-логіку для bool-прапорців та OR для `IsLittleChip`. `RemoveBlock` тригерить повний `Recalculate` з усіх залишених блоків. `HideEffectIds` — union усіх активних.
+- **`EffectBlockingSettings`** (`ScriptableObject`, `Expecto.MergeBase.Effects` у збірці `MergeBase.Effects`, реалізує `IEffectBlockingSettings`): Серіалізована конфігурація, що налаштовується в Inspector. Поле `hideEffectIds` (int[]) напряму конфігурується через атрибут `[EffectSelector]` і кешується у `HideEffectIds`.
+- **`ICombinedBlockingState` / `CombinedBlockingState`**: Контракт (`MergeCore`) та runtime-агрегат (`Expecto.MergeBase.Effects` у збірці `MergeBase.Effects`) усіх активних `IEffectBlockingSettings` на чіпі. `ApplyBlock` використовує AND-логіку для bool-прапорців та OR для `IsLittleChip`. `RemoveBlock` тригерить повний `Recalculate` з усіх залишених блоків. `HideEffectIds` — union усіх активних.
 
 ---
 
@@ -37,7 +37,7 @@
 Система руйнування ефектів дозволяє ефектам поступово руйнуватися при сусідніх злиттях.
 
 ### Configuration
-- **`IEffectDestroyingSettings` / `EffectDestroyingSettings`** (`ScriptableObject`): Контракт (`MergeCore`) і налаштування руйнування ефекту.
+- **`IEffectDestroyingSettings` / `EffectDestroyingSettings`** (`ScriptableObject`): Контракт (`MergeCore`) і налаштування руйнування ефекту (`Expecto.MergeBase.Effects` у збірці `MergeBase.Effects`).
   - `AdditionalStates` (`string[]`): Масив назв додаткових станів/тригерів, що послідовно відтворюються при сусідніх злиттях перед повним руйнуванням ефекту.
   - `Priority` (int): Пріоритет серед активних destroying-ефектів; найвищий обробляється першим.
 

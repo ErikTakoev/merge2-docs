@@ -65,7 +65,7 @@ Base `Chip` class automatically manages and sends notifications to all visual ef
   ```
 
 ### Effect Constants (EffectConsts)
-The whole effect system uses centralized integer constants defined in [EffectConsts.cs](../../../Scripts/Effects/EffectConsts.cs):
+The whole effect system uses centralized integer constants defined in [EffectConsts.cs](../../../Features/Effects/Scripts/EffectConsts.cs) (`Expecto.MergeBase.Effects`):
 - **Base effects (1-7)**: `MergeAvailable`, `CellHighlight`, `ContainerRequirements`, `GeneratorCharged`, `GeneratorCharging`, `PBoosterConnectorCells`, `PBoosterJoin`
 - **Blocker effects (101+)** — `EffectConsts.Blockers`: `BoxEffect` (101), `ChainsEffect` (102), `MoveLockedEffect` (103)
 - **Utilities**: `GetIdByName(string)` — resolves string name to ID through `nameToId` dictionary

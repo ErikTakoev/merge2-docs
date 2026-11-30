@@ -4,7 +4,7 @@
 
 Чіп-підсилювач (Power Booster) — логіка підсилення сусідніх чіпів реалізована за допомогою модульного компонента [PowerBoosterModule](../../../ChipModules/PowerBooster/Scripts/PowerBoosterModule.cs), який прикріплюється до GameObject базової фішки `Chip`. Наприклад, він прискорює зарядку генераторів (модулів `GeneratorModule`), що знаходяться поруч.
 
-Модуль розміщено у папці `ChipModules/PowerBooster/` під простором імен `Expecto.MergeBase.PowerBooster` та окремою збіркою `MergeBase.PowerBooster` (`defineConstraints: ["MERGE_BASE_POWER_BOOSTER"]`).
+Модуль розміщено у папці `ChipModules/PowerBooster/` під простором імен `Expecto.MergeBase.PowerBooster` та окремою збіркою `MergeBase.PowerBooster` (`defineConstraints: ["MERGE_BASE_POWER_BOOSTER"]`), яка залежить від `MergeCore`, `MergeBase.Effects` та `MergeBase.CellSubscriber`.
 
 ## Architecture and Responsibility
 
