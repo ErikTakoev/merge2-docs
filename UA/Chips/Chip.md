@@ -103,7 +103,7 @@
 ## Modular Architecture and Composition (IChipModule)
 
 Починаючи з версії Merge Toolkit, реалізовано перехід від успадкування спеціалізованих чіпів до композиційного підходу. Клас [Chip](../../../Scripts/Chips/Chip.cs) тепер виступає як контейнер (хост), а спеціалізована логіка винесена в окремі модулі, що реалізують інтерфейс [IChipModule](../../../../MergeCore/Scripts/Chips/Modules/IChipModule.cs):
-- **`Merge2Module`**: Керує перевіркою сумісності, збором підказок (`CollectHintTargets`) та виконанням злиття двох фішок за конфігурацією `ChipMerge2Data` через `IChipEvolutionService` (збірка `MergeBase.Merge2`, умовний дефайн `MERGE_BASE_MERGE2`).
+- **`Merge2Module`**: Керує перевіркою сумісності та виконанням злиття двох фішок за конфігурацією `ChipMerge2Data` через `IChipEvolutionService` (збірка `MergeBase.Merge2`, умовний дефайн `MERGE_BASE_MERGE2`).
 - **`ContainerModule`**: Керує контейнерами та вимогами заповнення; після заповнення делегує еволюцію в `IChipEvolutionService`.
 - **`GeneratorModule`**: Керує логікою генерації, підсиленням швидкості та еволюцією після завершення циклів через `IChipEvolutionService`.
 - **`PowerBoosterModule`**: Керує логікою підсилювачів та зв'язками з цілями.
@@ -126,7 +126,6 @@
 - **`OnChangedCell`**: Передача подій зміни поточної клітинки на полі.
 - **`CanInteract(sourceCell, targetCell)`**: Опитує підключені модулі у порядку компонентів; повертає `true`, якщо хоча б один модуль може обробити взаємодію.
 - **`OnInteract(sourceCell, targetCell, out result)`**: Виконує взаємодію через перший модуль у порядку компонентів, для якого `CanInteract` та `OnInteract` повертають `true`.
-- **`CollectHintTargets(collections, targets)`**: Збирає сумісні цільові фішки поля (`ICollection<IChip>`) з усіх підключених модулів для підсвітки підказок (`MergeHintDragFeedback`).
 - **`CanFinishDestroy`**: Перевірка готовності модулів до завершення знищення чіпа. Якщо хоча б один модуль повертає `false`, `FinishDestroy` відкладається (`isFinishDestroyPending = true`). При `force: true` перевірка пропускається.
 - **`FinishDestroy`**: Очищення ресурсів модуля перед повним видаленням GameObject чіпа (метод `DestroyModule`).
 

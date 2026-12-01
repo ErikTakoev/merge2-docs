@@ -38,6 +38,7 @@
 - При ініціалізації реєструє себе як обробник життєвого циклу (`chipCollections.RegisterHandler(this)`) та реєструє словник під ключем `ChipCollectionType.Fillable` (`chipCollections.RegisterCollection(ChipCollectionType.Fillable, fillableChipsByData)`).
 - При `Dispose()` відписує колекцію та обробник від `IChipCollections`.
 - Через `OnContainerRequirementsChanged(ContainerModule, IChipData)` точково видаляє контейнер із ключа виконаної вимоги без перебирання всього словника.
+- Реалізує `CollectHintTargets(IChip draggedChip, ICollection<IChip> targets)`: за `draggedChip.Data` додає з `FillableChipsByData` усі сумісні контейнери (виключаючи саму перетягувану фішку) для підсвітки під час старту перетягування.
 
 ### 2. Drag-and-Drop Interaction (`CanInteract` & `OnInteract`)
 Логіка взаємодії при перетягуванні реалізована безпосередньо у `ContainerModule` як частина контракту `IChipModule`:
@@ -79,7 +80,7 @@ containerEffect?.UpdateElements(this, containers, false);
 
 ## Flow
 
-1. **Input**: Гравець починає перетягувати фішку; `MergeHintDragFeedback` підсвічує сумісні контейнери, отримані через `IChipCollections.GetCollection(chip.Data, ChipCollectionType.Fillable)` (індекс підтримується `ContainerCollectionHandler`).
+1. **Input**: Гравець починає перетягувати фішку; `MergeHintDragFeedback` через `IChipCollections.CollectHintTargets` -> `ContainerCollectionHandler.CollectHintTargets` підсвічує сумісні контейнери з індексу `FillableChipsByData`.
 2. **Hover (`CanInteract`)**: `DraggableChipLogic` через `targetChip.CanInteract` -> `ContainerModule.CanInteract` перевіряє `BlockingState.CanBeFilled` і сумісність (`IsChipCompatible`).
 3. **Drop (`OnInteract`)**: При відпусканні викликається `ContainerModule.OnInteract` -> `TryAddChip`.
 4. **Update**: Контейнер оновлює вимоги, `ContainerHintEffect` оновлює "бабли", а `OnInteract` повертає `DragInteractionResult.Partial` або `DragInteractionResult.Full`.

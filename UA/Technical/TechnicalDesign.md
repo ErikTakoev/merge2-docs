@@ -64,12 +64,12 @@
   - **Відповідальність**: Ініціалізація заблокованих ділянок, блокування комірок, реєстрація візуальних ефектів, розблокування ділянок та спавн відкладених фішок. Детально описано у [Locked Areas](../../../../MergeCommon/Docs/UA/Features/LockedAreas.md).
 
 - **`IChipCollections`** -> `ChipCollections`
-  - **Призначення**: Централізований реєстр усіх активних фішок на полі, згрупованих за `IChipData`, а також надання високопродуктивних відфільтрованих індексів і точки розширення для модульних колекцій.
-  - **Відповідальність**: Збереження `AllChipsByData`, а також підтримка актуальності словників `MergeableChipsByData` (фішки, доступні як цілі для злиття) та `MovableChipsByData` (рухомі фішки з незаблокованими клітинками). Оновлюється при створенні/знищенні фішок та через події зміни блокувань (`OnChipBlockingChanged`). Дозволяє модулям реєструвати власні обробники подій (`RegisterHandler` / `UnregisterHandler` для `IChipCollectionHandler`) та кастомні колекції (`RegisterCollection` / `UnregisterCollection`). Надає методи `GetCollection(ChipCollectionType)` та `GetCollection(IChipData, ChipCollectionType)` для отримання відфільтрованих списків за `ChipCollectionType` enum (`All`, `Mergeable`, `Movable` або зареєстровані модулями типи, наприклад `Fillable`).
+  - **Призначення**: Централізований реєстр усіх активних фішок на полі, згрупованих за `IChipData`, а також надання високопродуктивних відфільтрованих індексів, точки розширення для модульних колекцій та агрегованого збору цілей підказок.
+  - **Відповідальність**: Збереження `AllChipsByData`, а також підтримка актуальності словника `MovableChipsByData` (рухомі фішки з незаблокованими клітинками). Оновлюється при створенні/знищенні фішок та через події зміни блокувань (`OnChipBlockingChanged`). Дозволяє модулям реєструвати власні обробники подій (`RegisterHandler` / `UnregisterHandler` для `IChipCollectionHandler`) та кастомні колекції (`RegisterCollection` / `UnregisterCollection`). Надає методи `GetCollection(ChipCollectionType)` та `GetCollection(IChipData, ChipCollectionType)` для отримання відфільтрованих списків за `ChipCollectionType` enum (`All`, `Movable` або зареєстровані модулями типи, наприклад `Mergeable`, `Fillable`), а також `CollectHintTargets(IChip draggedChip, ICollection<IChip> targets)` для збору цілей підказок з усіх зареєстрованих обробників.
 
-- **`IChipCollectionHandler`** -> `ContainerCollectionHandler` (у збірці `MergeBase.Container`)
-  - **Призначення**: Точка розширення `ChipCollections` для супроводження модульних колекцій фішок без прямих залежностей ядра (`MergeCore` / `MergeBase`) від конкретних модулів.
-  - **Відповідальність**: Реалізує синхронні колбеки життєвого циклу `OnChipAdded`, `OnChipRemoved`, `OnChipBlockingChanged`. Наприклад, `ContainerCollectionHandler` підтримує словник `FillableChipsByData` (`Dictionary<IChipData, List<IChip>>`, контейнери, що очікують наповнення) та реєструє його в `IChipCollections` під ключем `ChipCollectionType.Fillable`.
+- **`IChipCollectionHandler`** -> `Merge2CollectionHandler` (у збірці `MergeBase.Merge2`), `ContainerCollectionHandler` (у збірці `MergeBase.Container`)
+  - **Призначення**: Точка розширення `ChipCollections` для супроводження модульних колекцій фішок і пошуку цілей підказок без прямих залежностей ядра (`MergeCore` / `MergeBase`) від конкретних модулів.
+  - **Відповідальність**: Реалізує синхронні колбеки життєвого циклу `OnChipAdded`, `OnChipRemoved`, `OnChipBlockingChanged` та опціональний метод `CollectHintTargets(IChip draggedChip, ICollection<IChip> targets)`. `Merge2CollectionHandler` підтримує `MergeableChipsByData` (`ChipCollectionType.Mergeable`), а `ContainerCollectionHandler` підтримує `FillableChipsByData` (`ChipCollectionType.Fillable`).
 
 ### Logic & Interaction
 - **`IInputManager`** -> `InputManager`
@@ -155,7 +155,7 @@
 - **`InterfaceRef<T>`**: Ми використовуємо спеціальну серіалізовану обгортку (`EffectRef`, `EffectContainerHintRef`, `EffectHintRef`, `EffectPowerBoosterJoinRef`, `ChipLiftControllerRef`, `ChipMaterialControllerRef`, `ShadowEffectRef` тощо) для призначення MonoBehaviour, що реалізують інтерфейси, прямо в інспекторі Unity, забезпечуючи типізацію та модульність.
 
 ## Interaction Strategies
-Логіка того, як фішки взаємодіють між собою під час перетягування, реалізована безпосередньо в модулях фішок на базі `IChipModule` (`CanInteract`, `OnInteract`, `CollectHintTargets`):
+Логіка того, як фішки взаємодіють між собою під час перетягування, реалізована безпосередньо в модулях фішок на базі `IChipModule` (`CanInteract`, `OnInteract`):
 - **Контракт**: Методи взаємодії інтерфейсу `IChipModule`, які кешує і делегує клас `Chip` через `GetModules()`.
 - **Модулі фішок (`IChipModule`)**:
   - `Merge2Module` (збірка `MergeBase.Merge2`, дефайн `MERGE_BASE_MERGE2`) — логіка злиття сумісних фішок на основі `ChipMerge2Data` та `IChipEvolutionProvider` із делегуванням планування і спавну в `IChipEvolutionService`.

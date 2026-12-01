@@ -66,7 +66,7 @@ protected override void Configure(IContainerBuilder builder)
 | `IChipFlyAnimation` | `ChipFlyAnimation` | Анімація "польоту" чіпа до цільової позиції |
 | `IChipEvolutionService` | `ChipEvolutionService` | Валідація простору, релокація сусідів і спавн фішок при еволюції та злитті |
 | `IChipFactory` | `ChipFactory` | Створення, ініціалізація та розміщення екземплярів `IChip` на ігровому полі |
-| `IChipModule` | `Merge2Module`, `ContainerModule`, `GeneratorModule`, `PowerBoosterModule` | Модульні компоненти фішки: життєвий цикл, тапи, перетягування та drag-and-drop взаємодії (`CanInteract`, `OnInteract`, `CollectHintTargets`) |
+| `IChipModule` | `Merge2Module`, `ContainerModule`, `GeneratorModule`, `PowerBoosterModule` | Модульні компоненти фішки: життєвий цикл, тапи, перетягування та drag-and-drop взаємодії (`CanInteract`, `OnInteract`) |
 
 ### Recommended Approach: Creating Custom LifetimeScope
 
@@ -220,15 +220,11 @@ builder.RegisterEntryPoint<MyGameInitializer>();
            result = DragInteractionResult.None;
            return false;
        }
-
-       public void CollectHintTargets(IChipCollections collections, ICollection<IChip> targets)
-       {
-           // Опціонально: додати сумісні цілі для підсвітки MergeHint при старті перетягування
-       }
    }
    ```
 2. Додайте компонент на префаб `Chip` (наприклад, на шаблонну фішку або спеціалізований префаб).
-3. **Пріоритет**: `DraggableChipLogic` для кожної зайнятої клітинки під курсором спочатку перевіряє модулі перетягуваної фішки (`Chip.CanInteract`), а далі — модулі цільової фішки (`targetChip.CanInteract`). Усередині одного чіпа `Chip.OnInteract` виконує перший модуль у порядку компонентів в інспекторі, чиї `CanInteract` та `OnInteract` повертають `true`.
+3. Якщо взаємодія потребує підсвітки сумісних цілей (`MergeHint`) на старті перетягування — реалізуйте `IChipCollectionHandler` (включно з `CollectHintTargets`) та зареєструйте його в `LifetimeScope` (як `Merge2CollectionHandler` або `ContainerCollectionHandler`).
+4. **Пріоритет**: `DraggableChipLogic` для кожної зайнятої клітинки під курсором спочатку перевіряє модулі перетягуваної фішки (`Chip.CanInteract`), а далі — модулі цільової фішки (`targetChip.CanInteract`). Усередині одного чіпа `Chip.OnInteract` виконує перший модуль у порядку компонентів в інспекторі, чиї `CanInteract` та `OnInteract` повертають `true`.
 
 ---
 

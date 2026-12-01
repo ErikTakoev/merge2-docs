@@ -18,8 +18,8 @@
 
 Система взаємодій побудована навколо композиції модулів на об'єкті [Chip](../../../Scripts/Chips/Chip.cs):
 - `DraggableChipLogic` відповідає за фізичне переміщення фішки, пошук зайнятих клітинок у зоні накладання та оркестрацію drag-життєвого циклу, не містячи жорстко прив'язаної логіки конкретних правил.
-- Логіка конкретних взаємодій реалізується модулями `IChipModule`, розміщеними на префабі самої фішки (`Chip`), через методи `CanInteract`, `OnInteract` та `CollectHintTargets`.
-- `IDragFeedback` — компоненти на об'єкті `DraggableChipLogic` для візуального супроводу перетягування (підказки `MergeHintDragFeedback`, спалах `MergeLightDragFeedback`, лічильники груп тощо).
+- Логіка конкретних взаємодій реалізується модулями `IChipModule`, розміщеними на префабі самої фішки (`Chip`), через методи `CanInteract` та `OnInteract`.
+- `IDragFeedback` — компоненти на об'єкті `DraggableChipLogic` для візуального супроводу перетягування (підказки `MergeHintDragFeedback`, спалах `MergeLightDragFeedback`, лічильники груп тощо). Збір цілей для підказок `MergeHintDragFeedback` делегує в `IChipCollections.CollectHintTargets`, який опитує зареєстровані `IChipCollectionHandler`.
 
 ## Transition Process
 
@@ -32,7 +32,7 @@ IDragFeedback[] feedbacks = GetComponents<IDragFeedback>();
 
 ### 2. Drag Lifecycle & Feedback Callbacks
 Під час життєвого циклу перетягування `DraggableChipLogic` сповіщає всі компоненти `IDragFeedback`:
-- **`OnDragStart`**: Викликається `feedback.OnDragStartFeedback(Chip)`. Наприклад, `MergeHintDragFeedback` запускає корутину `ActivateHintsGradually`, яка збирає сумісні цілі через `Chip.CollectHintTargets(chipCollections, hintTargetChips)` та додає контейнери з `chipCollections.GetCollection(chip.Data, ChipCollectionType.Fillable)` без дублікатів.
+- **`OnDragStart`**: Викликається `feedback.OnDragStartFeedback(Chip)`. Наприклад, `MergeHintDragFeedback` запускає корутину `ActivateHintsGradually`, яка збирає сумісні цілі через `chipCollections.CollectHintTargets(chip, hintTargetChips)` (опитуючи всі зареєстровані `IChipCollectionHandler`, зокрема `Merge2CollectionHandler` та `ContainerCollectionHandler`, із дедуплікацією через `HashSet<IChip>`).
 - **`OnDrag` (при зміні якоря)**: Коли фішка переміщується на нову клітинку, оновлюється стан взаємодії (`UpdateInteractionState`), надсилаються сповіщення ефектам (`OnInteractionOverCellChanged` / `OnInteractionUnderCellChanged`) та викликається `feedback.OnDragFeedback(Chip, prevCell, newCell)`.
 - **`OnDragEnd`**: Очищає hover-ефекти, виконує активну взаємодію (якщо вона є та не заблокована `IInputBlocker`), після чого викликає `feedback.OnDragEndFeedback(targetChipBeforeInteraction, interactionResult)`. Наприклад, `MergeLightDragFeedback` активує ефект `MergeLight` лише при `DragInteractionResult.Full`.
 
@@ -60,7 +60,6 @@ IDragFeedback[] feedbacks = GetComponents<IDragFeedback>();
 Кожен модуль фішки може за потреби реалізувати методи взаємодії інтерфейсу `IChipModule` (усі мають реалізації за замовчуванням у базовому інтерфейсі):
 - `bool CanInteract(ICell sourceCell, ICell targetCell)` — валідує можливість взаємодії без зміни стану поля; за замовчуванням повертає `false`.
 - `bool OnInteract(ICell sourceCell, ICell targetCell, out DragInteractionResult result)` — виконує взаємодію та класифікує результат через `DragInteractionResult`; за замовчуванням повертає `false` із `DragInteractionResult.None`.
-- `void CollectHintTargets(IChipCollections collections, ICollection<IChip> targets)` — додає цільові фішки поля, які повинні підсвічуватися через `MergeHint` на старті перетягування.
 
 ## `IDragFeedback` Interface
 
@@ -72,5 +71,5 @@ IDragFeedback[] feedbacks = GetComponents<IDragFeedback>();
 ## Implementations
 - **[Merge2Module](../Chips/Merge2Module.md)** — Модуль злиття двох сумісних фішок із делегуванням планування і спавну в `IChipEvolutionService`.
 - **[ContainerModule](../Chips/ContainerModule.md#drag-and-drop-interaction-caninteract--oninteract)** — Модуль наповнення контейнера через `CanInteract`/`OnInteract`.
-- **`MergeHintDragFeedback`** — Компонент фідбеку, що активує ефекти `MergeHint` на цілях, зібраних через `Chip.CollectHintTargets`, та на контейнерах із `ChipCollectionType.Fillable` (`chipCollections.GetCollection(...)`).
+- **`MergeHintDragFeedback`** — Компонент фідбеку, що активує ефекти `MergeHint` на цілях, зібраних через `IChipCollections.CollectHintTargets` з усіх зареєстрованих `IChipCollectionHandler`.
 - **`MergeLightDragFeedback`** — Компонент фідбеку, що активує ефект `MergeLight` на цільовій фішці при `DragInteractionResult.Full`.

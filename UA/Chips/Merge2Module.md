@@ -4,11 +4,11 @@
 
 `Merge2Module` — це модульний компонент ([Merge2Module.cs](../../../ChipModules/Merge2/Scripts/Merge2Module.cs)), що реалізує інтерфейс `IChipModule` і відповідає за механіку злиття двох сумісних фішок на базі конфігурації `ChipMerge2Data`.
 
-Модуль розміщено у папці `ChipModules/Merge2/` під простором імен `Expecto.MergeBase.Merge2` та окремою збіркою `MergeBase.Merge2` (`defineConstraints: ["MERGE_BASE_MERGE2"]`).
+Модуль розміщено у папці `ChipModules/Merge2/` під простором імен `Expecto.MergeBase.Merge2` та окремою збіркою `MergeBase.Merge2` (`defineConstraints: ["MERGE_BASE_MERGE2"]`). У `MergeClassicLifetimeScope` під директивою `#if MERGE_BASE_MERGE2` реєструється `Merge2CollectionHandler` (як `IInitializable` + `IChipCollectionHandler` + `AsSelf()`).
 
 ## Purpose
 
-Обробка перевірки сумісності фішок, пошуку цілей для підказок при перетягуванні та делегування розміщення, релокації сусідів і створення результатів злиття централізованому сервісу `IChipEvolutionService`.
+Обробка перевірки сумісності фішок і делегування розміщення, релокації сусідів та створення результатів злиття централізованому сервісу `IChipEvolutionService`, а також індексація доступних для злиття фішок і пошук цілей підказок через `Merge2CollectionHandler`.
 
 ## Architecture and Responsibility
 
@@ -37,6 +37,14 @@
 
 ### 3. `MergeAvailableEffect.cs` (Visual Effect)
 Компонент ефекту ([MergeAvailableEffect.cs](../../../ChipModules/Merge2/Scripts/Effects/MergeAvailableEffect.cs)), що наслідує `Effect` під ключем `EffectConsts.MergeAvailable` та налаштовується через `ChipEffectsData.OtherEffects`. Відстежує внутрішній стан `isActive` для запобігання дубльованим викликам `Activate` та `Deactivate` під час `OnInteractionUnderCellChanged`. Детальніше див. [Visual Effects](../Visuals/Effects.md#1-merge-available).
+
+### 4. `Merge2CollectionHandler.cs` (Collections)
+Клас `Merge2CollectionHandler` ([Merge2CollectionHandler.cs](../../../ChipModules/Merge2/Scripts/Collections/Merge2CollectionHandler.cs)) реалізує `IChipCollectionHandler`, `IInitializable` та `IDisposable`, інкапсулюючи індекс доступних для злиття фішок у збірці `MergeBase.Merge2`:
+- Підтримує словник `MergeableChipsByData` (`Dictionary<IChipData, List<IChip>>`), де ключ — `TargetChip` із `ChipMerge2Data.Combinations` (тобто сумісна партнерська `IChipData`), а значення — список активних фішок із компонентом `Merge2Module`, `BlockingState.CanBeMergedAsTarget == true` та незаблокованими клітинками (`!fieldGrid.HasBlockedCells(...)`).
+- При ініціалізації реєструє себе як обробник життєвого циклу (`chipCollections.RegisterHandler(this)`) та реєструє словник під ключем `ChipCollectionType.Mergeable` (`chipCollections.RegisterCollection(ChipCollectionType.Mergeable, mergeableChipsByData)`).
+- При `Dispose()` відписує колекцію та обробник від `IChipCollections`.
+- Через `OnChipAdded`, `OnChipRemoved` та `OnChipBlockingChanged` синхронно оновлює `MergeableChipsByData` при спавні, знищенні або зміні блокувань фішок.
+- Реалізує `CollectHintTargets(IChip draggedChip, ICollection<IChip> targets)` для збору сумісних партнерів під час старту перетягування.
 
 ## How it Works
 
@@ -67,8 +75,8 @@
    - `Merge2Module.OnInteract` завершується з `result = DragInteractionResult.Full` і повертає `true`.
 5. **Пост-обробка в `DraggableChipLogic` та Feedback**: Після успішного `OnInteract` система `DraggableChipLogic` сповіщає сусідів цільової клітинки (`NotifyNeighborsOfInteraction`) та викликає `IDragFeedback.OnDragEndFeedback(..., DragInteractionResult.Full)`, що активує ефект `MergeLight` через `MergeLightDragFeedback`.
 
-### Hint Discovery (`CollectHintTargets`)
-Під час початку перетягування `MergeHintDragFeedback` викликає `Chip.CollectHintTargets`, який опитує `Merge2Module.CollectHintTargets`. Модуль перебирає `mergeData.MergeableChips`, знаходить активні незаблоковані екземпляри у `collections.MergeableChipsByData` і додає їх до множини цілей `targets` (виключаючи саму перетягувану фішку).
+### Hint Discovery (`Merge2CollectionHandler.CollectHintTargets`)
+Під час початку перетягування `MergeHintDragFeedback` викликає `IChipCollections.CollectHintTargets`, який опитує `Merge2CollectionHandler.CollectHintTargets`. Обробник перевіряє, чи має перетягувана фішка `draggedChip.BlockingState.CanBeMergedAsSource` та компонент `Merge2Module`, після чого знаходить активні незаблоковані екземпляри у `MergeableChipsByData[draggedChip.Data]` і додає їх до множини цілей `targets` (виключаючи саму перетягувану фішку).
 
 > [!NOTE]
 > Якщо `OnInteract` повертає `false` (наприклад, через неможливість релокувати сусідів або нестачу місця для додаткових фішок), `DraggableChipLogic` повертає перетягувану фішку на вихідну позицію (`ChipFlightSettings.ChipSwap`), а `Confirm()` у провайдера не викликається.

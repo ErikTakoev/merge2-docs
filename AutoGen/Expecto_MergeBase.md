@@ -195,11 +195,6 @@
     - false if movement is locked
     - **Notes**: Delegates to blockingState.CanBeMoved
     - prevents drag-and-drop when active blocker effects restrict movement
-- `+ CollectHintTargets(IChipCollections collections, ICollection<IChip> targets): void`
-    - **Purpose**: Collects compatible hint targets from all attached modules.
-    - **Usage**: Called by MergeHintDragFeedback when a drag starts.
-    - **Params**: collections - active chip collections on the field
-    - targets - output collection of compatible target chips
 - `+ Destroy(ICell mainCell, bool force, ChipAnimatorTrigger destroyTrigger): void`
     - **Purpose**: Initiates the destruction of the chip by clearing grid/collection references and starting the specified destruction animation trigger.
     - **Usage**: Call to remove the chip from the field grid. The actual GameObject destruction happens in FinishDestroy, either immediately or triggered by animator event.
@@ -435,34 +430,38 @@
 
 ## ChipCollections
 
-> - **Purpose**: Provides a centralized collection of all active chips on the field, categorized by their data type. Also maintains filtered sub-collections for fast merge-target and movable chip lookups. Module-specific collections (e.g. FillableChipsByData for ContainerModule) are maintained by registered IChipCollectionHandlers.
+> - **Purpose**: Provides a centralized collection of all active chips on the field, categorized by their data type. Also maintains a filtered sub-collection for movable chip lookups. Module-specific collections (e.g. Mergeable for Merge2Module, Fillable for ContainerModule) are maintained by registered IChipCollectionHandlers.
 > - **Usage**: Injected as IChipCollections
 > - used to find all chips of a specific type or to iterate over all active chips. Call OnChipBlockingChanged when a chip's BlockingState or its cell's IsBlocked flag changes. Module handlers register themselves via RegisterHandler().
-> - **Notes**: Updated by IChipFactory during creation and by Chip during destruction. MergeableChipsByData and MovableChipsByData are kept in sync via invalidation callbacks
+> - **Notes**: Updated by IChipFactory during creation and by Chip during destruction. MovableChipsByData is kept in sync via invalidation callbacks
 > - never stale-read by polling. Registered IChipCollectionHandlers receive the same lifecycle events and maintain their own collections.
 #### Fields
 - `+- AllChipsByData: Dictionary<IChipData, List<IChip>>`
-- `+- MergeableChipsByData: Dictionary<IChipData, List<IChip>>`
 - `+- MovableChipsByData: Dictionary<IChipData, List<IChip>>`
 - `- customCollections: Dictionary<ChipCollectionType, Dictionary<IChipData, List<IChip>>>`
 - `- fieldGrid: IFieldGrid`
 - `- handlers: List<IChipCollectionHandler>`
 #### Methods
 - `+ AddChip(IChip chip): void`
-    - **Purpose**: Adds a chip to the collection, grouping it by its ChipData. Also inserts it into filtered sub-collections if it passes the merge/movable criteria. Notifies all registered handlers.
+    - **Purpose**: Adds a chip to the collection, grouping it by its ChipData. Also inserts it into MovableChipsByData if it passes the movable criteria. Notifies all registered handlers.
     - **Usage**: Called by IChipFactory immediately after a new chip is initialized
     - **Params**: chip - the chip instance to add
+- `+ CollectHintTargets(IChip draggedChip, ICollection<IChip> targets): void`
+    - **Purpose**: Collects compatible hint target chips for the given dragged chip from all registered handlers.
+    - **Usage**: Called by MergeHintDragFeedback when a chip drag begins.
+    - **Params**: draggedChip - chip currently being dragged
+    - targets - output collection receiving compatible target chips
 - `+ GetCollection(ChipCollectionType collectionType): Dictionary<IChipData, List<IChip>>`
     - **Purpose**: Returns the dictionary of active chips corresponding to the specified ChipCollectionType.
     - **Usage**: Called by UVS nodes like FindAnyChipNode or query logic to retrieve a chip sub-collection by enum.
-    - **Params**: collectionType - enum value selecting All, Mergeable, Movable, or a module-registered collection
+    - **Params**: collectionType - enum value selecting All, Movable, or a module-registered collection
 - `+ GetCollection(IChipData chipData, ChipCollectionType collectionType): List<IChip>`
     - **Purpose**: Returns the list of active chips matching the given ChipData from the specified collection, or null if none are present.
     - **Usage**: Called when querying chips by ChipData and collection type directly without manual dictionary lookups.
     - **Params**: chipData - key to search for
     - collectionType - enum value selecting the target collection
 - `+ OnChipBlockingChanged(IChip chip): void`
-    - **Purpose**: Re-evaluates a chip's presence in MergeableChipsByData and MovableChipsByData after its BlockingState or cell's IsBlocked flag changes. Notifies all registered handlers.
+    - **Purpose**: Re-evaluates a chip's presence in MovableChipsByData after its BlockingState or cell's IsBlocked flag changes. Notifies all registered handlers.
     - **Usage**: Called by Chip.RemoveEffect after a blocker effect is destroyed, and by LockedAreaManager when a cell's IsBlocked flag changes.
     - **Params**: chip - the chip whose eligibility may have changed
 - `+ RegisterCollection(ChipCollectionType collectionType, Dictionary<IChipData, List<IChip>> collection): void`
@@ -476,7 +475,7 @@
     - **Params**: handler - the handler to add
     - must not be null
 - `+ RemoveChip(IChip chip): void`
-    - **Purpose**: Removes a chip from the collection and cleans up empty data entries. Also removes it from all filtered sub-collections. Notifies all registered handlers.
+    - **Purpose**: Removes a chip from the collection and cleans up empty data entries. Also removes it from MovableChipsByData. Notifies all registered handlers.
     - **Usage**: Called by Chip.Destroy just before the chip GameObject is destroyed
     - **Params**: chip - the chip instance to remove
 - `+ UnregisterCollection(ChipCollectionType collectionType): void`
@@ -486,7 +485,6 @@
     - **Purpose**: Unregisters a previously registered handler.
     - **Usage**: Called from IDisposable.Dispose() of a ChipModule's collection handler.
 - `- AddToDict(Dictionary<IChipData, List<IChip>> dict, IChipData key, IChip chip): void`
-- `- IsChipMergeable(IChip chip): bool`
 - `- IsChipMovable(IChip chip): bool`
 - `- RemoveFromDict(Dictionary<IChipData, List<IChip>> dict, IChipData key, IChip chip): void`
 ---
@@ -1638,10 +1636,10 @@
     - **Usage**: Called by DraggableChipLogic.OnDragStart via IDragFeedback
     - **Params**: chip - chip being dragged
 - `- ActivateHintsGradually(IChip chip): IEnumerator`
-    - **Purpose**: Gradually activates MergeHint effects on compatible targets gathered from chip modules and fillable containers to avoid FPS spikes.
+    - **Purpose**: Gradually activates MergeHint effects on compatible targets gathered from registered chip collection handlers to avoid FPS spikes.
     - **Usage**: Started as a coroutine from OnDragStartFeedback.
     - **Params**: chip - the chip being dragged
-    - **Notes**: Collects module-provided targets via Chip.CollectHintTargets and checks ChipCollectionType.Fillable via chipCollections.GetCollection. All hinted chips are tracked in hintedChips for cleanup.
+    - **Notes**: Collects handler-provided targets via IChipCollections.CollectHintTargets. All hinted chips are tracked in hintedChips for cleanup.
 ---
 
 ## MergeLightDragFeedback

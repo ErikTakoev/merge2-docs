@@ -323,7 +323,7 @@
 - **Особливості**:
   - Активація керується через `MergeHintDragFeedback`, який підписується на lifecycle перетягування через `IDragFeedback`.
   - Для уникнення просідання FPS при великій кількості об'єктів на полі, активація ефектів розподіляється по кадрах (порціями через корутіну).
-  - Збір сумісних цілей поєднує виклик `IChip.CollectHintTargets(chipCollections, hintTargetChips)` (для модулів на кшталт `Merge2Module`, що читають `MergeableChipsByData`) та пошук контейнерів через `chipCollections.GetCollection(chip.Data, ChipCollectionType.Fillable)` (з дедуплікацією через `HashSet<IChip>`).
+  - Збір сумісних цілей делегується в `IChipCollections.CollectHintTargets(chip, hintTargetChips)`, який опитує всі зареєстровані `IChipCollectionHandler` (зокрема `Merge2CollectionHandler` для злиття та `ContainerCollectionHandler` для контейнерів) із дедуплікацією через `HashSet<IChip>`.
   - При завершенні перетягування (Drag End) всі активовані ефекти `MergeHint` деактивовуються.
 
 ### 11. Tap Hint (`TapEvolutionEffectConsts.TapHint`)
