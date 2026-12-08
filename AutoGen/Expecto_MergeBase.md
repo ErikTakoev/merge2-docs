@@ -1470,8 +1470,11 @@
 - `- chipFactory: IChipFactory`
 - `- fieldData: IFieldData`
 - `- fieldGrid: IFieldGrid`
+- `- hudInstance: GameObject`
 - `- mergeCamera: IMergeCamera`
 - `- resolver: IObjectResolver`
+- `- resourceHudProvider: IResourceHudProvider`
+- `- resourceService: IResourceService`
 - `- visualFieldInstance: GameObject`
 - `- vScriptingFieldInstance: GameObject`
 #### Methods
@@ -1479,6 +1482,10 @@
     - **Purpose**: Creates the field grid cells based on field data.
     - **Usage**: Call first during initialization to create the field structure.
     - **Notes**: Validates FieldData before proceeding and delegates cell instantiation of the specified type to fieldGrid.
+- `+ CreateHud(): void`
+    - **Purpose**: Instantiates the field HUD prefab configured in ResourcesHudFieldData, initializes it with IResourceService and IMergeCamera, and registers it with IResourceHudProvider.
+    - **Usage**: Called by MergeClassicInitializer after CreateVScripting() and before LoadChips() when MERGE_COMMON_RESOURCES is defined.
+    - **Notes**: No-ops safely if ResourcesHudFieldData or its Hud prefab is missing or if hudInstance is already created.
 - `+ CreateLevelVisual(): void`
     - **Purpose**: Creates the level visual prefab and initializes field-wide visual components
     - **Usage**: Call after field and locked-area runtime state are initialized

@@ -50,7 +50,7 @@
   > **Контекст**: Чіп-підсилювач, який посилює сусідні чіпи (наприклад, прискорює зарядку генераторів), підтримує `JoinPoints` у цілях підсилення та керує двома типами візуалізації: підсвіткою зони впливу і динамічними join-лінками через `IEffectPowerBoosterJoin`.
 
 > [!NOTE]
-> Додаткові модулі фішок (`WaitEvolutionModule`, `TapEvolutionModule`, `UnlockAreaModule`) входять до складу [Merge Toolkit Common](../../../MergeCommon/Docs/UA/Main.md#game-objects-chips).
+> Додаткові модулі фішок (`WaitEvolutionModule`, `TapEvolutionModule`, `UnlockAreaModule`, `ResourceModule`) входять до складу [Merge Toolkit Common](../../../MergeCommon/Docs/UA/Main.md#game-objects-chips).
 
 ### Key Features
 Ключові архітектурні механіки ядра Merge Toolkit Base.
@@ -71,7 +71,7 @@
   > **Контекст**: Модуль візуального представлення ігрового поля (`VisualFieldData`, `IVisualField`, `VisualFieldLevelEditorModule`), його вирівнювання до `IFieldGrid`, ініціалізація дочірніх `IVisualFieldElement` та інтеграція з `LevelEditorWindow`.
 
 > [!NOTE]
-> Механіки `Locked Areas`, `Scenario System` та `Tutorial System` входять до складу [Merge Toolkit Common](../../../MergeCommon/Docs/UA/Main.md#features).
+> Механіки `Resources & HUD`, `Locked Areas`, `Scenario System` та `Tutorial System` входять до складу [Merge Toolkit Common](../../../MergeCommon/Docs/UA/Main.md#features).
 
 ### Interactions
 Розділ описує як фішки взаємодіють одна з одною при перетягуванні.

@@ -175,7 +175,7 @@ Class configuration for test settings.
 Helper class for creating test environment.
 - **Usage**: Loads `TestGarden_Field` prefab, configures DI Container, and initializes field.
 - **Configuration**: Uses `TestSettings` through Resource loading to determine scene prefab and debug modes.
-- **Isolation**: `ClearField()` method allows clearing field between tests without scene reload.
+- **Isolation**: To fully reset the field and all session-scoped services (resources, locked areas, etc.), `[UnitySetUp]` calls `TestHelper.ResetPauseState()`, `fieldBuilder?.Destroy()`, creates a new `TestFieldBuilder`, and yields `fieldBuilder.Build(TestSettingsPath)`. `[UnityOneTimeTearDown]` only needs `fieldBuilder?.Destroy()`.
 
 ### FieldAssertions
 Set of methods for field state validation.

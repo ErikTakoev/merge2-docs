@@ -21,7 +21,7 @@
   - **GetModuleData<T>()**: Типізований доступ до елемента `moduleDatas`.
   - **HasModuleData<T>()** / **HasModuleData(Type)**: Перевірка наявності конфігураційних даних модуля вказаного типу в колекції `moduleDatas`.
   - **AddModuleData(IChipModuleData)** / **CreateModuleData<T>()**: Допоміжні методи для додавання готового або створення нового екземпляра даних модуля.
-  - **IChipModuleData**: Базовий контракт для даних модулів. Реалізації: `ChipMerge2Data`, `ChipGeneratorData`, `ChipContainerData`, `ChipPowerBoosterData`, `ChipEffectsData`, `ChipTapEvolutionData`, `ChipWaitEvolutionData`, `ChipUnlockAreaData`.
+  - **IChipModuleData**: Базовий контракт для даних модулів. Реалізації: `ChipMerge2Data`, `ChipGeneratorData`, `ChipContainerData`, `ChipPowerBoosterData`, `ChipEffectsData`, `ChipTapEvolutionData`, `ChipWaitEvolutionData`, `ChipUnlockAreaData`, `ChipResourceData`.
   - **IChipEvolutionProvider**: Поліморфна стратегія вибору наступних чіпів для модулів еволюції та злиття (`ChipMerge2Data`, `ChipTapEvolutionData`, `ChipUnlockAreaData`, `ChipWaitEvolutionData`, `ChipContainerData`, `ChipGeneratorData`) (`[SerializeReference]`). Повертає список `ChipSpawnData` з підтримкою блокерів (`BlockerEffectIds`). Реалізації: `ConstantEvolutionProvider`, `RandomEvolutionProvider`. Для всіх модулів еволюції та `Merge2Module` валідація простору, релокація сусідів і виконання спавну централізовані через `IChipEvolutionService` (`EvolutionExecutionSettings`).
   - **IChipGenerationProvider**: Поліморфна стратегія вибору фішок для генерації в `GeneratorModule` (`ChipGeneratorData`) (`[SerializeReference]`). Повертає список `ChipSpawnData` з підтримкою блокерів (`BlockerEffectIds`). Реалізації: `ConstantGenerationProvider`, `RandomGenerationProvider`, `SequenceGenerationProvider`. Зберігає стан прогресу через `SequenceIndex` у `ChipGeneratorRuntimeData`.
 
@@ -73,10 +73,11 @@
   ```
 
 ### Effect Constants (EffectConsts)
-Вся система ефектів використовує централізовані цілочисельні константи, що визначені у [EffectConsts.cs](../../../Features/Effects/Scripts/EffectConsts.cs) (`Expecto.MergeBase.Effects`):
-- **Базові ефекти (1–13)**: `MergeAvailable`, `CellHighlight`, `ContainerRequirements`, `GeneratorCharged`, `GeneratorCharging`, `PBoosterConnectorCells`, `PBoosterJoin`, `ShadowEffect`, `MergeLight`, `MergeHint`, `TapHint`, `GlowEffect`, `SepiaEffect`
-- **Blocker-ефекти (101+)** — `EffectConsts.Blockers`: `BoxEffect` (101), `WebEffect` (102), `MoveLockedEffect` (103), `BoxAndWebEffect` (104)
-- **Утиліти**: `GetIdByName(string)` — резолв рядкової назви в ID через словник `nameToId`
+Вся система ефектів використовує централізовані цілочисельні константи, що визначені у [EffectConsts.cs](../../../Features/Effects/Scripts/EffectConsts.cs) (`Expecto.MergeBase.Effects`) та модульних константах із атрибутом `[EffectDefinition]`:
+- **Базові ефекти `EffectConsts` (1–10, 12–13)**: `MergeAvailable` (`1`), `CellHighlight` (`2`), `ContainerRequirements` (`3`), `GeneratorCharged` (`4`), `GeneratorCharging` (`5`), `PBoosterConnectorCells` (`6`), `PBoosterJoin` (`7`), `ShadowEffect` (`8`), `MergeLight` (`9`), `MergeHint` (`10`), `GlowEffect` (`12`), `SepiaEffect` (`13`).
+- **Модульні ефекти (`MergeCommon`)**: `TapEvolutionEffectConsts.TapHint` (`11`), `LockedAreaEffectConsts.UnlockTapHint` (`14`), `ResourceEffectConsts.ResourceTapHint` (`15`).
+- **Blocker-ефекти (`EffectConsts.Blockers`, 101+)**: `BoxEffect` (`101`), `WebEffect` (`102`), `MoveLockedEffect` (`103`), `BoxAndWebEffect` (`104`).
+- **Реєстр редактора**: `MergeCore.Editor.EffectRegistry` автоматично збирає всі константи з `[EffectDefinition]` та `[EffectBlockerDefinition]` із усіх збірок.
 
 ### Effect Lifecycle
 - Всі ефекти, додані до словника `effects`, автоматично отримують сповіщення через методи `OnChangedCell()`, `OnInteractionOverCellChanged()`, `OnInteractionUnderCellChanged()`, а також `OnChipAnimationTrigger(trigger)` при надсиланні анімаційних тригерів через `Chip.SendTrigger`.
@@ -110,6 +111,7 @@
 - **`WaitEvolutionModule`**: Керує автоматичною еволюцією чіпа з часом через `IChipEvolutionService`, відстежуючи час очікування.
 - **`TapEvolutionModule`**: Керує еволюцією чіпа при натисканні (тапі) через `IChipEvolutionService` за допомогою стратегій `IChipEvolutionProvider`.
 - **`UnlockAreaModule`**: Керує послідовним розблокуванням зон `LockedArea` при натисканні (тапі) з налаштовуваними часовими затримками між кроками (`UnlockAreaStep`) та делегує еволюцію в `IChipEvolutionService`.
+- **`ResourceModule`**: Керує фішками ресурсів (`MergeCommon.Resources`), миттєво зараховуючи налаштовану кількість ресурсу по тапу з відкладенням візуального оновлення HUD та `FinishDestroy` на час `Delay` або польоту через Visual Scripting.
 - **`PauseAnimationOnDelay`**: Прапорець у `ChipFlightSettings`, що заморожує виконання анімації чіпа через `PauseAnimator(true)` під час активності затримки польоту (`flightDelay`).
 
 ### RequireModuleData Attribute

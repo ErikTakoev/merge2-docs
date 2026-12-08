@@ -29,6 +29,14 @@
   - `IChipEvolutionService`: Сервіс для валідації та виконання еволюції після вичерпання зарядів/перезарядок.
   - `IMergeEventHandler`: Для сповіщень про нестачу вільного місця.
   - `IFieldGrid`: Для перевірки меж та отримання клітинок поля.
+  - [`IGenerationAccessService`](../../../ChipModules/Generator/Scripts/Services/IGenerationAccessService.cs): Сервіс контролю доступу до ручної генерації (`TryAllowGeneration(chip, this)`), що може блокувати тап (наприклад, за нестачі енергії) та ініціювати подію `OnGenerationBlocked`.
+
+### 1.1. Generation Access & Visual Scripting
+Доступ до ручної генерації (`!isAutoGeneration`) відокремлений від ядра `GeneratorModule` через контракт [`IGenerationAccessService`](../../../ChipModules/Generator/Scripts/Services/IGenerationAccessService.cs):
+- **Момент перевірки**: `TryGenerateChip()` викликає `generationAccessService.TryAllowGeneration(chip, this)` **після** валідації вільного місця (`FindFreeCellsForChips`) та перевірки еволюції (`evolutionService.CanEvolve`), щоб не списувати вартість (напр. енергію), якщо спавн неможливий. Автогенерація (`isAutoGeneration == true`) цю перевірку пропускає.
+- **[`DefaultGenerationAccessService.cs`](../../../ChipModules/Generator/Scripts/Services/DefaultGenerationAccessService.cs)**: Базова allow-all реалізація (`TryAllowGeneration` завжди повертає `true`), що реєструється в `LifetimeScope` за відсутності модулів обмеження (коли вимкнено `MERGE_COMMON_RESOURCES`).
+- **[`EnergyGenerationAccessService.cs`](../../../../MergeClassic/Scripts/Generator/EnergyGenerationAccessService.cs)** (`MergeClassic`, активується при `MERGE_BASE_GENERATOR && MERGE_COMMON_RESOURCES`): Списує `1` `ResourceConsts.Energy` через [`IResourceService`](../../../../MergeCommon/Docs/UA/Features/Resources.md); при нестачі енергії повертає `false` та викликає `OnGenerationBlocked(chip)`.
+- **Visual Scripting (`MergeBase.Generator.VScripting`)**: За наявності `MERGE_BASE_GENERATOR`, `MERGE_COMMON_VISUAL_SCRIPTING` та `VISUAL_SCRIPTING_ENABLED` [`GeneratorVScriptingBridge`](../../../ChipModules/Generator/VScripting/Bridge/GeneratorVScriptingBridge.cs) підписується на `IGenerationAccessService.OnGenerationBlocked` і транслює подію `"OnGenerationBlocked"` з payload [`GenerationBlockedEventArgs`](../../../ChipModules/Generator/VScripting/Events/GenerationBlockedEventArgs.cs) в `EventBus`. Для перехоплення у графах використовується корутинний вузол [`WaitForGenerationBlockedNode`](../../../ChipModules/Generator/VScripting/Nodes/WaitForGenerationBlockedNode.cs) (`Wait For Generation Blocked`, категорія `MergeBase\Generator\Wait`), який повертає `Chip`, `ChipData` та `CellPosition`.
 
 ### 2. `ChipGeneratorData.cs` (Configuration)
 Дані з налаштуванням та алгоритмами вибору. Реалізує `IChipModuleData` та додається до `ChipData.moduleDatas`.

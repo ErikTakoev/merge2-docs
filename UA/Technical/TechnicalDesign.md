@@ -11,13 +11,13 @@
 - **`MergeBase.Effects` (`Assets/Expecto/MergeBase/Features/Effects/Scripts`, простір імен `Expecto.MergeBase.Effects`)**: Реалізація базової системи ефектів на базі контрактів `MergeCore` (`Effect`, `SubEffect`, `EffectConsts`, `EffectBlockingSettings`, `CombinedBlockingState`, `EffectDestroyingSettings`, `CellHighlightEffect`, `ChargingEffect`, `ChipMaterialEffect`, `HintEffect`, `MergeHintEffect`, `MergeLightEffect`, `SepiaEffect`, `ShadowEffect`). Залежить лише від `MergeCore`, що дозволяє модулям (напр. `MergeBase.Merge2`) наслідуватися від `Effect` без залежності від `MergeBase`.
 - **`MergeBase.CellSubscriber` (`Assets/Expecto/MergeBase/Features/CellSubscriber/Scripts`, простір імен `Expecto.MergeBase.CellSubscriber`)**: Реалізація системи спостереження за сусідніми клітинками на базі контрактів `MergeCore` (`CellSubscriber`, `CellObserverManager`, `DeferredChipChangeNotifier`). Залежить лише від `MergeCore`, що дозволяє модулям (зокрема `MergeBase.PowerBooster`) наслідуватися від `CellSubscriber` без залежності від `MergeBase`.
 - **`MergeBase` (`Assets/Expecto/MergeBase/Scripts`) та `MergeBase.Editor` (`Assets/Expecto/MergeBase/Editor`)**: Базова реалізація контрактів `MergeCore` (`Chip`, `ChipData`, `ChipDataCollection`, `ChipRuntimeData`, `FieldData`, `FieldGrid`, `ChipFactory`, `ChipMovingLogic`, `FreeCellFinder`, `ChipEvolutionService`, `ChipCollections`, `HintService`, `InputManager`, `FieldEventHandler`, `MergeEventHandler`, `MergeProjectSettings`, `MergeTemplateSettings`, `IMergeTemplateSettings`, `LevelEditorWindow`, `MergeToolkitWindow`, `NewMergeProjectWindow`).
-- **Модулі `MergeBase.*` (`ChipModules/`, `FieldModules/`)**: Опційні модулі з власними збірками й умовними дефайнами (`MergeBase.Merge2`, `MergeBase.Container`, `MergeBase.Generator`, `MergeBase.PowerBooster`, `MergeBase.VisualField`).
-- **`MergeCommon` та `MergeClassic`**: Повторно використовувані ігрові модулі (`TapEvolution`, `WaitEvolution`, `LockedArea`, `VScripting`) та готова 2D-реалізація класичної сцени (`MergeClassicLifetimeScope`, `MergeClassicInitializer`, `FieldInitializeCommand`).
+- **Модулі `MergeBase.*` (`ChipModules/`, `FieldModules/`)**: Опційні модулі з власними збірками й умовними дефайнами (`MergeBase.Merge2`, `MergeBase.Container`, `MergeBase.Generator`, `MergeBase.Generator.VScripting`, `MergeBase.PowerBooster`, `MergeBase.VisualField`).
+- **`MergeCommon` та `MergeClassic`**: Повторно використовувані ігрові модулі (`TapEvolution`, `WaitEvolution`, `LockedArea`, `Resources` зі збірками `MergeCommon.Resources` / `MergeCommon.Resources.Editor` / `MergeCommon.Resources.VScripting`, `VScripting`) та готова 2D-реалізація класичної сцени (`MergeClassicLifetimeScope`, `MergeClassicInitializer`, `FieldInitializeCommand`, `EnergyGenerationAccessService`).
 
 ## Dependency Injection (VContainer)
 Ми використовуємо **VContainer** для керування залежностями.
-- **LifetimeScope**: `MergeClassicLifetimeScope` та `IsoMergeLifetimeScope` реалізують інтерфейс `IMergeLifetimeScope` і є точками конфігурації для відповідних сцен MergeClassic та IsoMerge. Тут реєструються дані рівня (`IFieldData` / `FieldData`, `IChipDataCollection` / `ChipDataCollection`), а також визначається тип клітинки (`CellType`). `FieldData` може бути призначено динамічно (наприклад, у тестах).
-- **Initialization**: `MergeClassicInitializer` та `IsoMergeInitializer` виступають як Entry Point. Вони отримують через конструктор ключові інтерфейси (`IFieldGrid`, `IFieldEventHandler`, `IChipFactory`, `IInputManager`) та ініціалізують поле через послідовність викликів `IFieldInitializeCommand` (`CreateField<Cell>()` або `CreateField<IsoCell>()`, `lockedAreaManager.Initialize()`, `CreateLevelVisual()`, `CreateVScripting()`, `LoadChips()`, `InitCamera()`).
+- **LifetimeScope**: `MergeClassicLifetimeScope` та `IsoMergeLifetimeScope` реалізують інтерфейс `IMergeLifetimeScope` і є точками конфігурації для відповідних сцен MergeClassic та IsoMerge. Тут реєструються дані рівня (`IFieldData` / `FieldData`, `IChipDataCollection` / `ChipDataCollection`), конфігурація ресурсів (`ResourcesConfig`), а також визначається тип клітинки (`CellType`). `FieldData` може бути призначено динамічно (наприклад, у тестах).
+- **Initialization**: `MergeClassicInitializer` та `IsoMergeInitializer` виступають як Entry Point. Вони отримують через конструктор ключові інтерфейси (`IFieldGrid`, `IFieldEventHandler`, `IChipFactory`, `IInputManager`) та ініціалізують поле через послідовність викликів `IFieldInitializeCommand` (`CreateField<Cell>()` або `CreateField<IsoCell>()`, `lockedAreaManager.Initialize()`, `CreateLevelVisual()`, `CreateVScripting()`, `CreateHud()`, `LoadChips()`, `InitCamera()`).
 - **Component Injection**: Всі ігрові сервіси та логічні класи отримують залежності через `[Inject]` або конструктор.
 
 ## Core Interfaces & Implementations
@@ -48,7 +48,7 @@
 
 - **`IFieldInitializeCommand`** -> `FieldInitializeCommand`
   - **Призначення**: Команда ініціалізації рівня.
-  - **Відповідальність**: Створення логічної сітки клітинок (`CreateField<TCell>()` → `fieldGrid.CreateCells<TCell>()`), створення візуальної сітки (`CreateLevelVisual`), інстанціювання префабу Visual Scripting (`CreateVScripting`), завантаження початкових чіпів (`LoadChips`) та ініціалізація камери (`InitCamera`). Отримує `IFieldData`, `IChipDataCollection` та `IMergeCamera` через Injection.
+  - **Відповідальність**: Створення логічної сітки клітинок (`CreateField<TCell>()` → `fieldGrid.CreateCells<TCell>()`), створення візуальної сітки (`CreateLevelVisual`), інстанціювання префабу Visual Scripting (`CreateVScripting`), інстанціювання й реєстрація HUD (`CreateHud` із `ResourcesHudFieldData` у `IResourceHudProvider`), завантаження початкових чіпів (`LoadChips`) та ініціалізація камери (`InitCamera`). Отримує `IFieldData`, `IChipDataCollection`, `IMergeCamera`, а за наявності `MERGE_COMMON_RESOURCES` — `IResourceService` та `IResourceHudProvider` через Injection.
 
 - **`IChipChangeNotifier`** -> `DeferredChipChangeNotifier`
   - **Призначення**: Агрегація змін клітинок (реалізацій `ICell`) протягом кадру та єдиний `Flush` у `LateUpdate`.
@@ -127,6 +127,13 @@
   - **Призначення**: Керування висотою підйому фішки (Lift Height) над полем.
   - **Відповідальність**: Запуск та зупинка корутин плавного підйому та опускання фішки, збереження поточного значення висоти та оновлення ефекту тіні (`IShadowEffect`). Використовується в `IChip`/`Chip`, `ICell`/`Cell` та `DraggableChipLogic`.
 
+- **`IGenerationAccessService`** -> `EnergyGenerationAccessService` (`MergeClassic`), `DefaultGenerationAccessService` (`MergeBase.Generator`)
+  - **Призначення**: Контракт контролю доступу до ручної генерації (`GeneratorModule.OnTap`), що дозволяє обмежувати спавн (наприклад, вимагати та списувати `Energy`) та сповіщати підписників через подію `OnGenerationBlocked`.
+  - **Відповідальність**: `GeneratorModule` викликає `TryAllowGeneration(chip, this)` після валідації вільного місця та еволюції; `DefaultGenerationAccessService` завжди дозволяє генерацію, тоді як `EnergyGenerationAccessService` списує енергію через `IResourceService`.
+
+- **`IResourceService` / `IResourceHudProvider`** -> `ResourceManager`, `ResourceHudProvider` (`MergeCommon.Resources`)
+  - **Призначення**: Управління ігровими ресурсами, таймерами регенерації енергії, розділенням логічного та візуального балансу для анімацій перельоту та доступом до активного HUD у сцені. Детальніше у [Resources & HUD](../../../../MergeCommon/Docs/UA/Features/Resources.md).
+
 ### Camera & Visual Field
 - **`IMergeCamera`** -> `MergeCamera` (2D) / `IsoMergeCamera` (Isometric)
   - **Призначення**: Абстракція камери для підтримки різних типів проекцій (2D та ізометрична).
@@ -139,7 +146,7 @@
 ### Event System
 - **`IMergeEventHandler`** -> `MergeEventHandler`
   - **Призначення**: Контракт для передачі подій життєвого циклу чіпів та поля.
-  - **Відповідальність**: Трансляція життєвого циклу чіпів (створення чіпа, знищення, зняття блокуючого ефекту, відсутність вільного місця для генерації `OnNotEnoughSpace` та для еволюції `OnNotEnoughSpaceForEvolution`) у C# події. Виступає сполучною ланкою між ядром Merge та іншими системами (трансляція у події Unity Visual Scripting EventBus винесена в окремий адаптер `VScriptingEventBridge` в збірці `MergeCommon.VScripting`). Розблокування зон транслюється окремо через `ILockedAreaManager.OnAreaUnlocked` у збірці `MergeCommon.LockedArea.VScripting`.
+  - **Відповідальність**: Трансляція життєвого циклу чіпів (створення чіпа, знищення, зняття блокуючого ефекту, відсутність вільного місця для генерації `OnNotEnoughSpace` та для еволюції `OnNotEnoughSpaceForEvolution`) у C# події. Виступає сполучною ланкою між ядром Merge та іншими системами (трансляція у події Unity Visual Scripting EventBus винесена в окремий адаптер `VScriptingEventBridge` в збірці `MergeCommon.VScripting`). Розблокування зон транслюється окремо через `ILockedAreaManager.OnAreaUnlocked` у збірці `MergeCommon.LockedArea.VScripting`, події ресурсів (`OnResourceChanged`, `OnResourceDisplayChanged`) — через `ResourcesVScriptingBridge` у `MergeCommon.Resources.VScripting`, а подія блокування ручної генерації (`OnGenerationBlocked`) — через `GeneratorVScriptingBridge` у `MergeBase.Generator.VScripting`.
 
 ## Visual Effects System
 Візуальні ефекти для фішок реалізовані через систему інтерфейсів для гнучкості та розділення логіки.
@@ -214,7 +221,7 @@
 `FieldData` описує початковий стан поля. Кожна клітинка представлена структурою `CellData`:
 - **ChipSpawnData**: Містить дані фішки (**ChipId**) та масив активних blocker-ефектів (**BlockerEffectIds**, наприклад `EffectConsts.Blockers.MoveLockedEffect`).
 - **BlockedCells**: Масив координат (`Vector2Int[]`), які визначають заблоковані клітинки на рівні, що ініціалізуються як непрохідні.
-- **IFieldModuleData**: Базовий інтерфейс для конфігурацій модулів поля (`FieldData.moduleDatas`). Підтримує поліморфну серіалізацію через `[SerializeReference] List<IFieldModuleData>`, методи `GetModuleData<T>()`, `HasModuleData<T>()`, `HasModuleData(Type)`, `AddModuleData` та `RemoveModuleData`. Модулі можуть реалізовувати валідацію через default interface method `Validate(IFieldData fieldData, List<string> errors)`, яка викликається у `FieldData.ValidateLevel`. Зокрема, візуальне оформлення поля підключається через модуль [`VisualFieldData`](../Features/VisualField.md).
+- **IFieldModuleData**: Базовий інтерфейс для конфігурацій модулів поля (`FieldData.moduleDatas`). Підтримує поліморфну серіалізацію через `[SerializeReference] List<IFieldModuleData>`, методи `GetModuleData<T>()`, `HasModuleData<T>()`, `HasModuleData(Type)`, `AddModuleData` та `RemoveModuleData`. Модулі можуть реалізовувати валідацію через default interface method `Validate(IFieldData fieldData, List<string> errors)`, яка викликається у `FieldData.ValidateLevel`. Зокрема, візуальне оформлення поля підключається через модуль [`VisualFieldData`](../Features/VisualField.md), а префаб ресурсного HUD — через [`ResourcesHudFieldData`](../../../../MergeCommon/Docs/UA/Features/Resources.md).
 - **Позиція**: Координати якоря (top-left) для розміщених фішок у `CellData`.
 - **Розташування в коді**: `FieldData` знаходиться в `MergeBase/Scripts/Field/Data`, `IFieldData`, `CellData`, `IFieldModuleData` — у `MergeCore/Scripts/Field/Data`, `ChipSpawnData` — у `MergeCore/Scripts/Chips/Data`.
 

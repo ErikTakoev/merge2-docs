@@ -9,7 +9,7 @@
 ### `EffectConsts.cs` та `EffectRegistry.cs`
 Централізований реєстр вбудованих цілочисельних констант-ідентифікаторів (`Expecto.MergeBase.Effects.EffectConsts` у збірці `MergeBase.Effects`, `Assets/Expecto/MergeBase/Features/Effects/Scripts`) та модульних констант для всіх ефектів у системі. Замість зберігання посилань на окремі поля ефектів, система використовує словник `Dictionary<int, IEffect>` з ключами-константами. Модулі, що залежать лише від `MergeCore` (і за потреби від `MergeBase.Effects` без `MergeBase`), можуть реєструвати власні константи через `[EffectDefinition]` / `[EffectBlockerDefinition]` (простір імен `Expecto.MergeCore`) у власних класах виду `<Module>EffectConsts` (наприклад, `TapEvolutionEffectConsts`, `LockedAreaEffectConsts`).
 
-**Базові та модульні ефекти (1–14)**:
+**Базові та модульні ефекти (1–15)**:
 
 | Константа | ID | Опис |
 |---|---|---|
@@ -26,7 +26,8 @@
 | [`TapEvolutionEffectConsts.TapHint`](#11-tap-hint-tapevolutioneffectconststaphint) | 11 | Візуальний ефект підказки тапу (OnTap) у `TapEvolutionModule` |
 | [`GlowEffect`](#12-glow-effect) | 12 | Ефект світіння |
 | [`SepiaEffect`](#13-sepia-effect) | 13 | Застосовує сепія-матеріал та керує шейдерним параметром `_Intensity` |
-| `LockedAreaEffectConsts.UnlockTapHint` | 14 | Візуальний ефект підказки тапу (OnTap) у `UnlockAreaModule` |
+| [`LockedAreaEffectConsts.UnlockTapHint`](../../../../MergeCommon/Docs/UA/Chips/UnlockAreaModule.md#unlocktaphint-lockedareaeffectconstsunlocktaphint) | 14 | Візуальний ефект підказки тапу (OnTap) у `UnlockAreaModule` |
+| [`ResourceEffectConsts.ResourceTapHint`](../../../../MergeCommon/Docs/UA/Chips/ResourceModule.md#resourcetaphint-resourceeffectconstsresourcetaphint) | 15 | Візуальний ефект підказки тапу (OnTap) у `ResourceModule` |
 
 **Blocker-ефекти (101+)** — вкладений клас `EffectConsts.Blockers`:
 
@@ -329,7 +330,7 @@
 ### 11. Tap Hint (`TapEvolutionEffectConsts.TapHint`)
 **Клас**: `HintEffect.cs`
 **Реалізує**: `IEffectHint`
-**Використовується в**: [TapEvolutionModule](../../../../MergeCommon/Docs/UA/Chips/TapEvolutionModule.md) (аналогічна підказка `LockedAreaEffectConsts.UnlockTapHint` з ID `14` використовується в [UnlockAreaModule](../../../../MergeCommon/Docs/UA/Chips/UnlockAreaModule.md))
+**Використовується в**: [TapEvolutionModule](../../../../MergeCommon/Docs/UA/Chips/TapEvolutionModule.md) (аналогічна підказка `LockedAreaEffectConsts.UnlockTapHint` з ID `14` використовується в [UnlockAreaModule](../../../../MergeCommon/Docs/UA/Chips/UnlockAreaModule.md), а `ResourceEffectConsts.ResourceTapHint` з ID `15` — у [ResourceModule](../../../../MergeCommon/Docs/UA/Chips/ResourceModule.md))
 
 Візуальна підказка для фішок, що реагують на тап (наприклад, що еволюціонують).
 - **Особливості**:

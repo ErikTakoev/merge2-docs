@@ -9,7 +9,7 @@
 > [!IMPORTANT]
 > Інтеграційні тести підтримуються починаючи з версії Unity **6000.0**.
 
-Розташовані в `Assets/Expecto/MergeClassic/Tests/Integration/` (а також модульні тести `MergeCommon`). Перевіряють роботу системи в зборі на реальному полі (або його емуляції).
+Розташовані в `Assets/Expecto/MergeClassic/Tests/Integration/` (збірка `MergeClassic.Tests`). Перевіряють роботу системи в зборі на реальному полі (або його емуляції).
 
 ### ChipBaseTests
 Тести базової функціональності створення, переміщення та злиття чіпів.
@@ -40,6 +40,10 @@
 #### ManualGenerator_SpawnsChipOnTapAndRecharges
 - **Мета**: Перевіряє, що генератор створює чіпи при тапі, використовує заряди та коректно перезаряджається.
 - **Сценарій**: Створює заряджений генератор, симулює тапи для використання всіх зарядів. Перевіряє, що чіпи були створені, генератор перейшов у стан перезарядки, а після очікування знову заряджений з відновленою кількістю зарядів.
+
+#### ManualGenerator_SpawnsChipWithMoveLockedEffect
+- **Мета**: Демонструє та перевіряє ініціалізацію й візуальне застосування блокер-ефекту `EffectConsts.Blockers.MoveLockedEffect` на ручному генераторі.
+- **Сценарій**: Створює ручний генератор на позиції `(3, 3)`, додає `EffectConsts.Blockers.MoveLockedEffect` до `RuntimeData.EffectEnables`, викликає `UpdateVisual()` та очікує завершення `TestHelper.WaitForSingleRun()`.
 
 #### ManualGenerator_Taps
 - **Мета**: Перевіряє процес ручної генерації за допомогою послідовних тапів на генератор, його подальшу повну розрядку та еволюцію.
@@ -146,13 +150,13 @@
 - **Мета**: Перевіряє apply/remove модифікаторів при переміщенні генератора відносно бустера.
 - **Сценарій**: Створює генератор далеко від бустера — перевіряє `BoostedTargets.Count == 0`. Переміщує генератор поруч з бустером — перевіряє `BoostedTargets.Count == 1` та `AppliedBoosters.Count == 1`. Переміщує генератор на бустер та від нього — перевіряє динамічне оновлення підсилень.
 
-#### CheckBoosterPower
-- **Мета**: Перевіряє, що один `ChipPowerBooster` прискорює одночасно manual і auto генератори в зоні впливу.
-- **Сценарій**: Створює manual-генератор (`IsStartCharged = false`, `ChargingTime = 5f`) і auto-генератор (`ChargingTime = 5f`), ставить бустер так, щоб обидва потрапили в range. Після очікування `ChargingTime / Power` перевіряє, що manual-генератор став `IsCharged == true`, а auto-генератор перейшов у заряджений цикл (`RuntimeDataOnlyEditor.ChargeCount != 0`).
+#### CheckModifierPower
+- **Мета**: Перевіряє, що один `PowerBoosterModule` прискорює одночасно manual і auto генератори в зоні впливу.
+- **Сценарій**: Створює manual-генератор (`IsStartCharged = false`, `ChargingTime = 5f`) і auto-генератор (`ChargingTime = 5f`), ставить бустер так, щоб обидва потрапили в range (`AppliedBoosters.Count == 1`). Після очікування `ChargingTime / Power` перевіряє, що manual-генератор став `IsCharged == true`, а auto-генератор перейшов у заряджений цикл (`RuntimeDataOnlyEditor.ChargeCount != 0`).
 
-#### CheckBoosterPower_MoveGenerator
+#### CheckModifierPower_MoveGenerator
 - **Мета**: Перевіряє, що модифікатор знімається при переміщенні генератора від бустера.
-- **Сценарій**: Створює незаряджений генератор поруч з бустером (`BoostedTargets.Count == 1`) з параметрами через `GetModuleData<ChipGeneratorData>()`. Переміщує генератор далеко. Чекає `ChargingTime / Power - timeToMove`. Перевіряє, що генератор **не** зарядився (підсилення було знято).
+- **Сценарій**: Створює незаряджений генератор поруч з бустером (`AppliedBoosters.Count == 1`) з параметрами через `GetModuleData<ChipGeneratorData>()`. Переміщує генератор далеко. Чекає `ChargingTime / Power - timeToMove`. Перевіряє, що генератор **не** зарядився (підсилення було знято).
 
 #### CheckGeneratorReturnsToBoosterRangeAfterLockedMove
 - **Мета**: Перевіряє, що генератор і бустер повертаються до свого діапазону впливу після невдалого переміщення на `MoveLocked` чіп (snap-back).
@@ -165,7 +169,7 @@
   6. **Ключова перевірка**: Після snap-back — `AppliedBoosters.Count == 1` і `BoostedTargets.Contains(generatorChip)` — підсилення не втрачено.
 - **Важливість**: Гарантує, що `DraggableChipLogic` коректно reapply-є бустерів при snap-back через `OnChangedCell` після невдалого переміщення на `MoveLocked` ціль.
 
-#### CheckBoosterPower_Evolution
+#### CheckModifierPower_Evolution
 - **Мета**: Перевіряє коректність очищення підсилення при еволюції (злитті) бустера, що впливає на роботу сусідніх генераторів.
 - **Сценарій**:
   1. Розміщує uncharged генератор на позиції (0, 0) з `ChargingTime = 5f`.
@@ -173,11 +177,34 @@
   3. Генератор знаходиться в діапазоні першого бустера → `AppliedBoosters.Count == 1`.
   4. Перетягує другий бустер на перший (drag з (4, 6) на (4, 0)) — це викликає **злиття/еволюцію** бустерів.
   5. **Ключова перевірка**: Після merge генератор повинен мати `AppliedBoosters.Count == 0` (старий бустер знищений та очистив підсилення).
-  6. **Верифікація**: Чекає час `ChargingTime - timeToMove`. Генератор залишається UNCHARGED, оскільки підсилення було знято при знищенні першого бустера.
+  6. **Верифікація**: Чекає час `ChargingTime / Power - timeToMove`. Генератор залишається UNCHARGED, оскільки підсилення було знято при знищенні першого бустера.
 - **Важливість**: Гарантує, що `PowerBoosterCellSubscriber.OnChipDestroy()` коректно видаляє всі підсилення перед знищенням бустера, щоб не залишати "привидів" активних бустерів у генераторів.
 
+### ChipResourceTests
+Тести функціональності фішок ресурсів ([ResourceModule](../../../../MergeCommon/Docs/UA/Chips/ResourceModule.md)), сервісу балансів ([Resources & HUD](../../../../MergeCommon/Docs/UA/Features/Resources.md)) та енергетичного гейту генераторів (`IGenerationAccessService`, `EnergyGenerationAccessService`). Розташовані в збірці `MergeClassic.Tests` (`Assets/Expecto/MergeClassic/Tests/Integration/ChipResourceTests.cs`, дефайн `MERGE_COMMON_RESOURCES`, налаштування `TestScenarioEventMergeClassicSettings`).
+
+#### Coin1_OnTap_CreditsConfiguredCoins
+- **Мета**: Перевіряє, що тап по фішці `Coin_1` зараховує налаштовану кількість монет (`amount = 10`, `ResourceConsts.Coins`) у логічний і візуальний баланси та знищує фішку.
+- **Сценарій**: Створює `Coin_1` на `(5, 3)`, чекає `1.0s`, симулює тап через `InputHelper.SimulateTap`, чекає `3.0s` (для UVS-перельоту або затримки `Delay`). Перевіряє збільшення `GetAmount` і `GetDisplayAmount` на `10`, видалення фішки з поля та `AssertFieldConsistency`.
+
+#### Coin1_OnTapSixCoinsWithDelay_CreditsConfiguredCoins
+- **Мета**: Перевіряє, що послідовний тап по 6 фішках `Coin_1` із затримкою `0.5s` коректно сумує всі `60` монет без втрати відкладених візуальних оновлень.
+- **Сценарій**: Спавнить 6 `Coin_1` на клітинках `(4..6, 3..4)`, по черзі тапає кожну з інтервалом `0.5s`, очікує `3.0s` та перевіряє приріст `GetAmount` і `GetDisplayAmount` на `60`, знищення всіх 6 фішок та `AssertFieldConsistency`.
+
+#### Coin2_OnTap_CreditsConfiguredCoins
+- **Мета**: Перевіряє, що тап по фішці `Coin_2` зараховує її вищу конфігуровану кількість монет (`amount = 30`, `ResourceConsts.Coins`) та знищує фішку.
+- **Сценарій**: Створює `Coin_2` на `(5, 3)`, симулює тап, очікує завершення анімацій і перевіряє приріст логічного й візуального балансів на `30` та видалення фішки з клітинки.
+
+#### Energy1_OnTap_CreditsConfiguredEnergy
+- **Мета**: Перевіряє, що тап по фішці `Energy_1` зараховує конфігуровану кількість енергії (`amount = 10`, `ResourceConsts.Energy`) та знищує фішку.
+- **Сценарій**: Створює `Energy_1` на `(5, 3)`, симулює тап, очікує завершення анімацій і перевіряє приріст `GetAmount` і `GetDisplayAmount` на `10` та знищення фішки.
+
+#### Generator_21Charges_TriggersInsufficientEnergyOn21stTap_AndResumesAfterEnergyChips
+- **Мета**: Перевіряє, що 20 ручних тапів по генератору вичерпують початкові `20` одиниць енергії, 21-й тап блокується з викликом `IGenerationAccessService.OnGenerationBlocked`, а збір двох фішок `Energy_1` відновлює `20` енергії та дозволяє завершити 21-у генерацію (`MERGE_BASE_GENERATOR && MERGE_COMMON_LOCKED_AREA`).
+- **Сценарій**: Розблоковує всі ділянки (`force: true`) та очищує поле (`ClearFieldAndUnlockAreas`), перевіряє стартову енергію (`20`), створює клон `SeedlingContainer_1` (`ChargeCount = 21`, `TotalRecharges = 0`) на `(0, 0)` і дві `Energy_1` на `(6, 6)` та `(5, 6)`. Виконує 21 тап по генератору з інтервалом `0.5s`, перевіряючи, що `OnGenerationBlocked` не спрацьовує на 1–20 тапах і викликається один раз на 21-му тапі (енергія `0`, на полі `23` фішки). Далі тапає обидві `Energy_1` (енергія зростає до `20`), повторно тапає генератор і перевіряє зменшення енергії до `19`, відсутність повторного `OnGenerationBlocked`, `22` фішки на полі та `AssertFieldConsistency`.
+
 ### ChipWaitEvolutionTests
-Тести функціональності автоматичної еволюції фішки з часом ([WaitEvolutionModule](../../../../MergeCommon/Docs/UA/Chips/WaitEvolutionModule.md)).
+Тести функціональності автоматичної еволюції фішки з часом ([WaitEvolutionModule](../../../../MergeCommon/Docs/UA/Chips/WaitEvolutionModule.md)), розташовані в збірці `MergeClassic.Tests` (`Assets/Expecto/MergeClassic/Tests/Integration/ChipWaitEvolutionTests.cs`).
 
 #### Evolution_IntoSingleChip_AfterTimeElapsed
 - **Мета**: Перевіряє успішну еволюцію фішки в інший налаштований тип після закінчення таймера.
@@ -196,7 +223,7 @@
 - **Сценарій**: Спавнить еволюціонуючий чіп, симулює перетягування фішки на іншу позицію протягом 2 секунд (при `EvolveTime = 0.5s`), так що таймер закінчується під час перетягування. Після завершення перетягування перевіряє, що фішка одразу ж еволюціонувала в цільовий тип на новій позиції.
 
 ### ChipTapEvolutionTests
-Тести функціональності еволюції фішки при натисканні ([TapEvolutionModule](../../../../MergeCommon/Docs/UA/Chips/TapEvolutionModule.md)).
+Тести функціональності еволюції фішки при натисканні ([TapEvolutionModule](../../../../MergeCommon/Docs/UA/Chips/TapEvolutionModule.md)), розташовані в збірці `MergeClassic.Tests` (`Assets/Expecto/MergeClassic/Tests/Integration/ChipTapEvolutionTests.cs`).
 
 #### Evolution_OnTap_IntoSingleChip
 - **Мета**: Перевіряє успішну еволюцію фішки у наступну налаштовану фішку при тапі після завершення анімації спавну.
@@ -250,7 +277,7 @@
 - **Сценарій**: Створює тестовий ефект матеріалу. Перевіряє реєстрацію матеріалу під час `Init`, застосування матеріалу ефекту при активації, встановлення шейдерних параметрів через `SetPropertyFloat`, скидання блоку через `ClearPropertyBlock` та відновлення базового матеріалу при деактивації.
 
 ### VScriptingEventTests
-Тести сюжетних сценаріїв та івентів розблокування зон ([Scenario System](../../../../MergeCommon/Docs/UA/Features/Scenario.md), [Locked Areas](../../../../MergeCommon/Docs/UA/Features/LockedAreas.md)). Розташовані в збірці `MergeCommon.VScripting.Tests` (`Assets/Expecto/MergeCommon/Features/VScripting/Tests/VScriptingEventTests.cs`).
+Тести сюжетних сценаріїв та івентів розблокування зон ([Scenario System](../../../../MergeCommon/Docs/UA/Features/Scenario.md), [Locked Areas](../../../../MergeCommon/Docs/UA/Features/LockedAreas.md)). Розташовані в збірці `MergeClassic.Tests` (`Assets/Expecto/MergeClassic/Tests/Integration/VScriptingEventTests.cs`).
 
 #### UnlockArea_Secateur_UnlocksArea
 - **Мета**: Перевіряє, що натискання (тап) на `Secateur_1` у контексті сценарію подій знищує фішку, очікує підтвердження на екрані (`SimulateScreenTap`) та розблоковує Area 1.
@@ -259,6 +286,21 @@
 #### UnlockArea_Blower_UnlocksArea
 - **Мета**: Перевіряє, що натискання (тап) на `Blower_1` у сценарії подій ініціює ланцюг розблокування Area 2.
 - **Сценарій**: Завантажує тестове поле `TestScenarioEventMergeClassicSettings`. Спавнить фішку `Blower_1`, емулює тап користувача, валідує знищення чіпа та розблокування клітинок Area 2.
+
+### LockedAreaTests
+Тести захисту фішок і блокер-ефектів у заблокованих зонах поля та базового розблокування зон ([Locked Areas](../../../../MergeCommon/Docs/UA/Features/LockedAreas.md), [UnlockAreaModule](../../../../MergeCommon/Docs/UA/Chips/UnlockAreaModule.md)). Розташовані в збірці `MergeClassic.Tests` (`Assets/Expecto/MergeClassic/Tests/Integration/LockedAreaTests.cs`, налаштування `TestLockedAreaMergeClassicSettings`).
+
+#### CheckEffectsUnderLockedArea
+- **Мета**: Перевіряє, що фішки та їхні блокер-ефекти під заблокованою ділянкою поля не зазнають впливу від сусідніх злиттів.
+- **Сценарій**: Спавнить дві фішки `Tomato_1` на `(4, 2)` і `(4, 3)` поруч із заблокованою областю `(3, 2)..(3, 4)`, симулює drag-злиття в `Tomato_2`, очікує `2s` та перевіряє, що всі клітинки області залишаються `IsBlocked == true`, фішки на них мають `CanBeMoved == false`, їхній пріоритетний блокер (`EffectOfPrioritizingDestroying`) зберігся незмінним із `NeighboringMergeCount == 0`, а поле консистентне.
+
+#### UnlockArea_Secateur_UnlocksArea
+- **Мета**: Перевіряє, що тап по `Secateur_1` знищує фішку-ключ та розблоковує Area 1.
+- **Сценарій**: Перевіряє початковий заблокований стан клітинок Area 1 (`(4..6, 0..1)`), спавнить `Secateur_1` на `(5, 3)`, через `0.5s` симулює тап, чекає `5.0s` завершення анімації розблокування та перевіряє знищення фішки, `IsBlocked == false` для всіх клітинок Area 1 і `AssertFieldConsistency`.
+
+#### UnlockArea_Blower_UnlocksArea
+- **Мета**: Перевіряє, що тап по `Blower_1` знищує фішку, розблоковує Area 2 (`(0..3, 0..6)`), активує `GeneratorCharged` на `(0, 4)` та зберігає активними `WebEffect` і `SepiaEffect` на заблокованій павутиною фішці `(0, 5)`.
+- **Сценарій**: Перевіряє початкові стани клітинок Area 2 та ефектів на `(0, 4)` (`GeneratorCharged.IsActive == false`) і `(0, 5)` (`WebEffect.IsActive == true`, `SepiaEffect.IsActive == true`), спавнить `Blower_1` на `(5, 3)`, симулює тап і після `5.0s` перевіряє розблокування клітинок, активацію `GeneratorCharged` на `(0, 4)`, збереження `WebEffect` і `SepiaEffect` на `(0, 5)` та `AssertFieldConsistency`.
 
 ## Instrumentation (Helpers)
 
@@ -273,7 +315,7 @@
 Клас-помічник для створення тестового оточення.
 - **Використання**: Завантажує тестовий префаб поля (`TestMergeClassic_Field` або `Test{ProjectName}_Field`), налаштовує DI Container та ініціалізує поле.
 - **Конфігурація**: Використовує `TestSettings` через Resource loading для визначення префабу сцени та режимів налагодження.
-- **Ізоляція**: Метод `ClearField()` дозволяє очистити поле між тестами без перезавантаження сцени та автоматично скидає стан паузи через `TestHelper.ResetPauseState()`.
+- **Ізоляція**: Для повного скидання поля та всіх сесійних сервісів (включно з ресурсами, областями блокування тощо) у `[UnitySetUp]` викликається `TestHelper.ResetPauseState()`, `fieldBuilder?.Destroy()`, створюється новий `TestFieldBuilder` і викликається `yield return fieldBuilder.Build(TestSettingsPath)`. У `[UnityOneTimeTearDown]` достатньо викликати `fieldBuilder?.Destroy()`.
 
 ### FieldAssertions
 Набір методів для валідації стану поля.
